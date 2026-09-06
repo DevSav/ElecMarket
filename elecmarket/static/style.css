@@ -987,10 +987,122 @@ footer span:last-child {
 .quick-plan {
   margin-bottom: 22px;
 }
+.published-prices {
+  padding: 23px;
+}
+.published-prices .text-button {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  background: #f7f9f2;
+}
+.price-state {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.price-state strong {
+  font-size: 10px;
+  color: #74816b;
+  font-weight: 500;
+}
+#price-message {
+  font-size: 12px;
+  color: #63745d;
+  line-height: 1.7;
+}
+.price-summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
+  margin-top: 15px;
+}
+.price-summary small {
+  display: block;
+  color: #89957f;
+  font-size: 10px;
+}
+.price-summary strong {
+  font-size: 17px;
+  font-weight: 550;
+}
+.price-attribution {
+  margin: 16px 0 0;
+  font-size: 9px;
+  color: #89947f;
+  line-height: 1.6;
+}
+.price-attribution a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+#price-badge[data-state="available"] {
+  background: #e1f0d3;
+  color: #37653f;
+}
+#price-badge[data-state="unavailable"],
+#price-badge[data-state="partial"],
+#price-badge[data-state="rate_limited"] {
+  background: #fff0da;
+  color: #856629;
+}
 .notice {
   flex-wrap: wrap;
 }
 .notice > div {
   flex: 1;
   min-width: 150px;
+}
+
+.contract-identity {
+  margin: 0 0 24px;
+  padding: 16px;
+  border: 1px solid #d8e5db;
+  border-radius: 10px;
+  background: #f3f7f0;
+}
+.contract-identity summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.contract-identity label {
+  display: block;
+  margin: 12px 0;
+  font-size: 12px;
+}
+.contract-identity input,
+.contract-identity select {
+  width: 100%;
+  margin-top: 7px;
+}
+.contract-identity p {
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.best-hour {
+  border-radius: 12px;
+  padding: 20px;
+  background: #edf5df;
+  margin: 16px 0;
+}
+.best-hour small {
+  font-size: 10px;
+  letter-spacing: 1.2px;
+  color: #46624b;
+}
+.best-hour strong {
+  display: block;
+  font-size: 21px;
+  margin-top: 8px;
+}
+.best-hour p {
+  font-size: 12px;
+  line-height: 1.7;
+  color: #526452;
+  margin-bottom: 0;
 }

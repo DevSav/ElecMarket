@@ -2,7 +2,7 @@
 
 Local checks on 2026-09-06:
 
-- `python -m pytest -q`: 18 tests passed after final operating-limit and peak-goal checks.
+- `python -m pytest -q`: 47 tests passed, including published-price integrity, cache/rate-limit failures, snapshot consistency and hourly/quarter-hour settlement.
 - Physical coverage: balance, energy conservation, power/SoC bounds, mutual exclusion, EV delivery/window, PV-only charging, no-asset arithmetic, negative prices, export caps and infeasible deadlines.
 - All goals compared with an equally feasible reference.
 - Brussels 92/96/100 interval days solved.
@@ -16,3 +16,19 @@ Local checks on 2026-09-06:
 - Package build: `python -m pip wheel . --no-deps --wheel-dir artifacts` produced `elecmarket-0.1.0-py3-none-any.whl` using the declared isolated setuptools backend. The system's legacy setuptools was unsuitable for a no-build-isolation attempt; normal isolated builds succeeded.
 
 Direct versions are in `constraints.txt`. Local runtime: Python 3.9/Windows. CI targets Python 3.11. These checks do not certify official tariff compliance, hardware execution, production security or customer savings; see the commercial release gates.
+
+## Published prices and guided setup, 6 September 2026
+
+- Live Belgian feed retrieved a complete 96-interval day for 2026-09-07 with its CC BY 4.0 attribution. Real market prices were used with illustrative household profiles, not live household telemetry.
+- Browser created a published-price plan and confirmed every resolved interval against the raw price snapshot and tariff formula.
+- Future unpublished date blocked the Create plan button; no synthetic fallback was inserted.
+- Native map click on Europe navigated to the country view. Belgium and region selection led to the correct directory and guided form.
+- Selected Luminus Dynamic Online and an EV-only home; the planner restored supplier, hourly settlement, EV enabled, solar/battery disabled. Plan `87df35e9-ef71-46e8-afdc-15ca31cd2532` was created locally using published prices. First four adjusted buying rates were equal despite differing wholesale quarters.
+- Mobile 390×844: location flow and business/household branch switching worked without horizontal overflow. Business mode hides the household form and states that bidding is unavailable.
+- Final package build produced `elecmarket-0.2.0-py3-none-any.whl`; all welcome page, map and supplier assets were verified inside the wheel.
+- Lowest-price-hour card showed 13:00–14:00 Brussels time for the tested 2026-09-07 curve and the entered hourly contract settings. This is a scenario check, not a quoted Luminus tariff.
+- Browser application error log was empty in the successful tested flows. Desktop/mobile screenshots are local ignored verification artifacts.
+- Tests cover all 92/96/100 quarter-hour days and independent import/export hourly aggregation; the repeated autumn local hour is not merged.
+- Supplier directory assets contain 38 Flemish electricity licence entries, 14 Walloon residential entries and 7 Brussels residential entries; these are not counts of integrated price feeds.
+
+The obsolete sibling AthensBabyyy clone was removed after verifying its exact workspace path and clean state. Product source contains no inherited hackathon data or demo-only model pipelines.

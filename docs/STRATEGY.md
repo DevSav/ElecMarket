@@ -20,10 +20,12 @@ Select the next country based on partners and measured savings potential. Only B
 
 ## Forecasting and optimization strategy
 
+Implemented in v0.2: the Belgian published-price path now retrieves Energy-Charts/SMARD data and converts the full curve with user-supplied contract formulas. Load/PV forecasts, account-specific tariffs and historical forecast-vintage archives remain next steps; no price forecasting is needed for the published horizon.
+
 1. **Known prices first:** use published supplier/day-ahead interval prices. Forecast only the unknown horizon.
 2. **Household load:** seasonal baseline, regularized Ridge, then gradient boosting if it wins out of sample. The first two exist as offline candidates. Add weather, holidays and occupancy only with causal provenance and consent.
 3. **Solar:** physical PV model using array location, orientation, tilt, inverter limits and forecast weather; learn residual corrections after collecting site history. PVGIS supports physical/climatological modeling, not tomorrow's weather. See [JRC PVGIS API](https://joint-research-centre.ec.europa.eu/photovoltaic-geographical-information-system-pvgis/using-pvgis-5/api-non-interactive-service_en?prefLang=hu).
-4. **Unknown prices:** baseline/Ridge, then gradient boosting with lagged regional prices and forecast load/renewables. Judge monetary regret as well as MAE. [ENTSO-E's API guide](https://transparency.entsoe.eu/content/static_content/download?path=%2FStatic+content%2Fweb+api%2FIG-for-TP-data-extraction-process.pdf) documents price extraction; licensed archived feeds still need implementation.
+4. **Unknown prices:** baseline/Ridge, then gradient boosting with lagged regional prices and forecast load/renewables. Judge monetary regret as well as MAE. [ENTSO-E's API guide](https://transparency.entsoe.eu/content/static_content/download?path=%2FStatic+content%2Fweb+api%2FIG-for-TP-data-extraction-process.pdf) is a future alternative provider reference. The current published Belgian feed is Energy-Charts/SMARD; unknown horizons are explicitly unavailable rather than replaced by a price forecast.
 5. **Uncertainty:** coherent load/PV/price scenarios from out-of-sample residual blocks or calibrated quantiles. Measure coverage and sharpness across seasons/households. Model disagreement is not a confidence interval.
 6. **Control:** physics-constrained optimization with receding horizon. Update telemetry and forecasts every 15 minutes, plan 24–48 hours, execute only the next interval. A future stochastic version must share the first action across scenarios and can use CVaR to limit tail costs. The deterministic engine is the current baseline.
 
@@ -57,3 +59,7 @@ Data collection and device control need clear user consent. The [European Commis
 **Next increment:** one real household meter export plus supplier contract, archived published prices, and shadow-mode planning without hardware commands. Establish the opportunity and data quality before expanding the device catalog or ML complexity.
 
 References checked 2026-09-06; reverify regulatory and contract details for each adapter.
+
+## Consumer and business journeys
+
+The product now opens with country/region selection and guided supplier/plan/asset setup. Keep retail household export inside the existing physical planner. Direct wholesale bidding is a separate scenario-based product with market access, commitment and imbalance accounting. See [contract coverage](CONTRACTS_AND_COVERAGE.md) and [the proposed business model](BUSINESS_MODEL.md); bidding is not implemented.

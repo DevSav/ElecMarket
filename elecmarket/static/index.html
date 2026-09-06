@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#103e36" />
     <title>ElecMarket — Your home's energy, in balance</title>
-    <link rel="stylesheet" href="/static/style.css?v=0.1.0" />
-    <script src="/static/app.js?v=0.1.0" defer></script>
+    <link rel="stylesheet" href="/static/style.css?v=0.2.0" />
+    <script src="/static/app.js?v=0.2.0" defer></script>
     <link rel="icon" href="data:," />
   </head>
   <body>
@@ -49,9 +49,9 @@
         <div class="notice" id="source-banner">
           <span>◌</span>
           <div>
-            <strong>Explore with a sample home.</strong> Prices and household
-            profiles are illustrative. Add your own interval data to plan with
-            your inputs.
+            <strong>Published prices, your home setup.</strong> Load and solar
+            profiles are illustrative until you import your own forecasts.
+            Contract adjustments must match your supplier.
           </div>
           <button type="button" id="import-trigger">Import data ↗</button
           ><button type="button" id="clear-import" hidden>
@@ -73,11 +73,63 @@
               <span class="step">01</span>
             </div>
             <form id="planner-form">
+              <details class="contract-identity" open>
+                <summary>Your selected contract</summary>
+                <p><a href="/">Change location, supplier or home setup ↗</a></p>
+                <label
+                  >Supplier<input
+                    id="contract-supplier"
+                    value="Custom supplier"
+                    maxlength="120"
+                /></label>
+                <label
+                  >Plan<input
+                    id="contract-plan-name"
+                    value="Custom contract"
+                    maxlength="120"
+                /></label>
+                <label
+                  >Contract start month<input
+                    id="contract-start"
+                    type="month"
+                    min="2000-01"
+                    max="2099-12"
+                /></label>
+                <div class="field-pair">
+                  <label
+                    >Buying price interval<select id="import-interval">
+                      <option value="15">15 minutes</option>
+                      <option value="60">Hourly average</option>
+                    </select></label
+                  >
+                  <label
+                    >Export price interval<select id="export-interval">
+                      <option value="15">15 minutes</option>
+                      <option value="60">Hourly average</option>
+                    </select></label
+                  >
+                </div>
+                <p class="field-hint">
+                  Your contract determines billing. Device schedules remain in
+                  15-minute steps. Rates below are your inputs, not verified
+                  supplier quotes.
+                </p>
+              </details>
               <button class="primary quick-plan" type="submit">
                 Create my energy plan <span>→</span>
               </button>
               <fieldset>
                 <legend>Location & day</legend>
+                <label
+                  >Price source<select id="price-mode">
+                    <option value="published">
+                      Published Belgian day-ahead prices
+                    </option>
+                    <option value="demo">
+                      Sample / imported interval prices
+                    </option>
+                  </select></label
+                >
                 <div class="two">
                   <label
                     >Region<select id="region">
@@ -414,6 +466,54 @@
                   and per-kWh network costs.
                 </p>
                 <details>
+                  <summary>Import multiplier & export contract</summary>
+                  <label
+                    >Import multiplier<input
+                      id="import-multiplier"
+                      type="number"
+                      min="0"
+                      max="5"
+                      step="0.001"
+                      value="1"
+                      required
+                  /></label>
+                  <label
+                    >Export contract<select id="export-kind">
+                      <option value="fixed">Fixed export payment</option>
+                      <option value="dynamic">Dynamic export formula</option>
+                    </select></label
+                  >
+                  <div class="two">
+                    <label
+                      >Export multiplier<input
+                        id="export-multiplier"
+                        type="number"
+                        min="0"
+                        max="5"
+                        step="0.001"
+                        value="1"
+                        required
+                    /></label>
+                    <label
+                      >Export adder <span>EUR/kWh</span
+                      ><input
+                        id="export-adder"
+                        type="number"
+                        min="-2"
+                        max="5"
+                        step="0.001"
+                        value="0"
+                        required
+                    /></label>
+                  </div>
+                  <p class="hint">
+                    Dynamic rate = wholesale EUR/MWh / 1000 × multiplier +
+                    adder. Enter final all-in adjustments, including applicable
+                    proportional taxes. No extra tax is added automatically.
+                    Import and export formulas are separate.
+                  </p>
+                </details>
+                <details>
                   <summary>Monthly peak cost</summary>
                   <div class="two">
                     <label
@@ -458,6 +558,76 @@
           <div class="results-column">
             <div id="error" class="error" role="alert" hidden></div>
             <div id="status" role="status" aria-live="polite"></div>
+            <section
+              class="card published-prices"
+              aria-labelledby="prices-heading"
+            >
+              <div class="section-heading">
+                <div>
+                  <p class="eyebrow">KNOW BEFORE YOU CHARGE</p>
+                  <h2 id="prices-heading">Belgian day-ahead prices</h2>
+                </div>
+                <button type="button" id="refresh-prices" class="text-button">
+                  Check prices ↻
+                </button>
+              </div>
+              <div class="price-state">
+                <span id="price-badge" class="badge">Checking</span
+                ><strong id="price-coverage"></strong>
+              </div>
+              <p id="price-message" role="status" aria-live="polite">
+                Checking the selected delivery day…
+              </p>
+              <div id="price-summary" class="price-summary" hidden>
+                <div>
+                  <small>Lowest import rate</small
+                  ><strong id="price-low"></strong>
+                </div>
+                <div>
+                  <small>Highest import rate</small
+                  ><strong id="price-high"></strong>
+                </div>
+              </div>
+              <p class="hint" id="price-retrieved"></p>
+              <div id="best-hour" class="best-hour" hidden>
+                <small>YOUR LOWEST-PRICE HOUR</small>
+                <strong id="best-hour-time"></strong>
+                <p id="best-hour-copy"></p>
+              </div>
+              <details id="price-details" hidden>
+                <summary>View quarter-hour prices</summary>
+                <div class="table-scroll">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Brussels time</th>
+                        <th>Wholesale EUR/MWh</th>
+                        <th>Import EUR/kWh</th>
+                        <th>Export EUR/kWh</th>
+                      </tr>
+                    </thead>
+                    <tbody id="price-table-body"></tbody>
+                  </table>
+                </div>
+              </details>
+              <p class="price-attribution" id="price-attribution">
+                Source:
+                <a
+                  id="price-source-link"
+                  href="https://api.energy-charts.info/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Energy-Charts.info / Bundesnetzagentur | SMARD.de</a
+                >
+                ·
+                <a
+                  href="https://creativecommons.org/licenses/by/4.0/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >CC BY 4.0</a
+                >. Retail rates calculated with your settings.
+              </p>
+            </section>
             <section class="hero card">
               <div class="hero-top">
                 <span class="pill">A LITTLE PLANNING. A BETTER DAY.</span

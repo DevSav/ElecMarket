@@ -1,6 +1,6 @@
 # ElecMarket
 
-**Your home's energy, in balance.** A Belgium-first household energy planner for solar, home batteries and EV charging. A clean successor to the hackathon concept, with one planning engine and no inherited datasets or presentation-only results.
+**Your home's energy, in balance.** A Belgium-first household energy planner for solar, home batteries and EV charging. One planning engine, published day-ahead prices and a guided setup around your electricity contract.
 
 Current release: **local advisory pilot foundation**, not a live controller or a launch-ready commercial service.
 
@@ -20,12 +20,18 @@ On macOS/Linux use `.venv/bin/python`. Run tests with `python -m pytest -q` in t
 
 ## What works
 
+- Interactive hollow globe: Europe → Belgium → Flanders, Wallonia or Brussels, with animated zoom and keyboard alternatives.
+- Guided household/export setup: regional supplier directory, plan name/version, contract rates, equipment ownership and priorities.
+- Independent hourly or quarter-hour buying/export settlement, including DST, and a lowest-price-hour recommendation.
+
 - Responsive household setup, custom battery model/specifications, illustrative size presets, solar and EV configuration.
 - Cost, grid-consumption and peak-demand priorities; hard reserve, terminal charge and EV constraints.
 - Joint quarter-hour MILP through CVXPY/HiGHS: grid, battery, EV and solar curtailment.
 - Power limits, minimum EV charging power, efficiencies, wear, cycle cap and mutual exclusion.
 - Brussels local days including 92/100 intervals on DST changes. UTC storage, local display with offsets.
 - All-in fixed/dynamic interval prices, separate export prices and optional marginal peak cost.
+- Published Belgian day-ahead prices from Energy-Charts/SMARD, fetched automatically by the UI with coverage, source, timestamp and license. No API key is needed for the public feed.
+- Configurable import/export multipliers and adders; complete price snapshots saved with plans. Missing or failed live feeds never silently become sample prices.
 - Explicit sample data or imported JSON with strict alignment and issue-time metadata.
 - Cost breakdown, feasible comparison, chart, exact table and CSV export.
 - SQLite saved plans, UUID URLs, input hashes, engine version and reproducible inputs.
@@ -33,25 +39,33 @@ On macOS/Linux use `.venv/bin/python`. Run tests with `python -m pytest -q` in t
 
 ## Inputs
 
-| Area     | Inputs                                                                                                                            |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Home     | Belgian region, date, daily consumption, import/export limits                                                                     |
-| Priority | Lower cost, lower grid energy, lower peak demand                                                                                  |
-| Battery  | Enabled, model label, capacity, power, initial/reserve/maximum/target charge, efficiency, wear, cycle cap, grid-charge permission |
-| Solar    | Enabled, installed kWp; imported interval forecast when available                                                                 |
-| EV       | Enabled, energy to add, charger min/max power, efficiency, arrival/departure hour within the day                                  |
-| Tariff   | Fixed/dynamic, all-in adder/rate, export rate, peak already reached, marginal peak coefficient                                    |
-| Data     | Source, issue time, full quarter-hour load/PV forecasts and all-in prices                                                         |
+| Area     | Inputs                                                                                                                                                  |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Home     | Belgian region, date, daily consumption, import/export limits                                                                                           |
+| Priority | Lower cost, lower grid energy, lower peak demand                                                                                                        |
+| Battery  | Enabled, model label, capacity, power, initial/reserve/maximum/target charge, efficiency, wear, cycle cap, grid-charge permission                       |
+| Solar    | Enabled, installed kWp; imported interval forecast when available                                                                                       |
+| EV       | Enabled, energy to add, charger min/max power, efficiency, arrival/departure hour within the day                                                        |
+| Tariff   | Supplier, plan, contract month, fixed/dynamic, buying/export billing intervals, multipliers and adders, peak already reached, marginal peak coefficient |
+| Data     | Source, issue time, full quarter-hour load/PV forecasts and all-in prices                                                                               |
 
-Model names are labels, not hardware integrations. Illustrative profiles are not manufacturer-certified specifications. Use installer-confirmed AC power and operating limits. Imported values replace generated load, solar and prices; physical constraints still come from the form.
+Model names are labels, not hardware integrations. Illustrative profiles are not manufacturer-certified specifications. Use installer-confirmed AC power and operating limits. Imported values replace generated profiles. In published-price mode their price columns are replaced with the fetched curve and your tariff settings; in sample/imported mode their original all-in prices are used.
+
+## Published prices
+
+The UI defaults to **Published Belgian day-ahead prices**. It checks the selected day and enables planning only when the full 92/96/100-interval curve is available. The panel shows wholesale and calculated retail prices. If tomorrow is not published yet, wait for publication, select today, or explicitly choose sample mode. Fixed import and fixed export contracts use the entered rates without a network request.
+
+`GET /api/prices?date=2026-09-07` returns coverage, availability, intervals and provenance. `POST /api/plans` accepts `price_mode: "published"` and optionally `price_snapshot_id` from the preview. The API retains `price_mode: "demo"` as its backward-compatible default; select published mode explicitly in API clients.
+
+Load and solar remain illustrative unless imported. Public price access does not automatically supply a verified supplier contract or household forecast. See [the feed and tariff contract](docs/PUBLISHED_PRICES.md).
 
 ## Strategy and boundaries
 
-Read [commercial strategy](docs/STRATEGY.md), [architecture](docs/ARCHITECTURE.md), [input format](docs/input-format.md), and [verification](docs/VERIFICATION.md).
+Read [location and contract coverage](docs/CONTRACTS_AND_COVERAGE.md), [business model design](docs/BUSINESS_MODEL.md), [commercial strategy](docs/STRATEGY.md), [architecture](docs/ARCHITECTURE.md), [input format](docs/input-format.md), and [verification](docs/VERIFICATION.md).
 
 The commercial objective is lower controllable household cost while meeting user needs. Realized bill savings, departure readiness and reliability matter more than forecast MAE alone.
 
-Defaults are visibly synthetic. No live supplier, meter, inverter or charger integrations exist yet. Region selection records jurisdiction but does not calculate official tariffs. Peak cost is a user-entered marginal approximation. No annualized savings claims are made.
+Published-price mode uses a live wholesale feed; household load/solar and default tariff adjustments are still illustrative. No supplier account, meter, inverter or charger integrations exist yet. Region selection records jurisdiction but does not calculate official tariffs. Peak cost is a user-entered marginal approximation. No annualized savings claims are made.
 
 The horizon is one complete local day with one EV window inside it. The engine is deterministic, assumes symmetric AC battery power and uses throughput wear. Shared DC inverters, V2G, thermal loads, multi-day stochastic control and hardware execution are future work. Imported metadata is checked but cannot authenticate historical forecast availability by itself.
 
@@ -63,6 +77,8 @@ The server is for **single-user loopback use**. Public hosting needs authenticat
 elecmarket/
   models.py       Validated household and interval contracts
   data.py         Explicit demonstration profiles
+  prices.py       Published Belgian prices, cache and tariff conversion
+  storage.py      Shared local plan/provider persistence
   optimizer.py    Physical dispatch and reference
   forecasting.py  Offline seasonal/Ridge challengers
   service.py      Provenance and plan assembly
@@ -72,4 +88,4 @@ tests/            Physical, data, API and forecasting checks
 docs/             Commercial and technical decisions
 ```
 
-No hackathon code was copied. Licensing of the new product remains the repository owner's decision; no license is inferred from the predecessor.
+Licensing of the product code remains the repository owner's decision. Geographic data has separate attribution and licensing, documented in [coverage](docs/CONTRACTS_AND_COVERAGE.md).

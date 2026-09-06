@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#071b19" />
+    <title>ElecMarket — Energy starts where you live</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/static/welcome.css" />
+    <script src="/static/welcome.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="/">ϟ elecmarket<span>.</span></a
+      ><span class="edition">EUROPE / FIRST CHAPTER</span
+      ><a href="/planner" class="quiet">My planner ↗</a>
+    </header>
+    <main>
+      <section class="explore" id="explore" aria-labelledby="location-title">
+        <div class="intro">
+          <p class="eyebrow">A SMALLER BILL. A LIGHTER FOOTPRINT.</p>
+          <h1 id="location-title" tabindex="-1">
+            Good energy.<br />Starts with <em>you.</em>
+          </h1>
+          <p id="location-copy">
+            Your world. Your home. Your best time to use energy. Let’s start
+            with where you live.
+          </p>
+          <nav id="breadcrumbs" aria-label="Location selection"></nav>
+          <div id="map-options" class="options">
+            <button id="europe-button" class="primary">
+              Explore Europe <span>↗</span>
+            </button>
+          </div>
+          <p class="coverage">
+            <i></i> Green means price data is connected.<br /><span
+              >Belgium is our first market. More countries will follow.</span
+            >
+          </p>
+          <p id="map-status" role="status"></p>
+        </div>
+        <div class="world-stage">
+          <canvas
+            id="globe"
+            aria-label="Interactive hollow globe. Select Europe, Belgium and your region using the map or the adjacent buttons."
+          ></canvas>
+          <div class="map-caption">
+            <span>01 / FIND YOUR PLACE</span
+            ><span id="map-scale">50° N · 10° E</span>
+          </div>
+        </div>
+      </section>
+      <section id="setup" hidden aria-labelledby="setup-title">
+        <div class="setup-heading">
+          <button id="back-map" class="quiet">← Change location</button>
+          <p class="eyebrow" id="selected-place">BELGIUM</p>
+          <h1 id="setup-title" tabindex="-1">
+            Energy, on <em>your terms.</em>
+          </h1>
+          <p>A few details. A plan that fits your life.</p>
+        </div>
+        <div class="setup-grid">
+          <aside class="steps">
+            <span class="active">01 &nbsp; Your situation</span
+            ><span>02 &nbsp; Your electricity plan</span
+            ><span>03 &nbsp; Your home</span>
+            <p>
+              One Belgian market price.<br />Your supplier’s formula.<br />Your
+              own energy choices.
+            </p>
+          </aside>
+          <form id="onboarding">
+            <fieldset>
+              <legend>What brings you here?</legend>
+              <div class="choice-grid">
+                <label class="choice"
+                  ><input
+                    type="radio"
+                    name="persona"
+                    value="home"
+                    checked
+                  /><strong>My home</strong
+                  ><span
+                    >Find tomorrow’s best times to buy and use energy.</span
+                  ></label
+                ><label class="choice"
+                  ><input type="radio" name="persona" value="export" /><strong
+                    >My home + surplus solar</strong
+                  ><span
+                    >Balance using, storing and selling through my
+                    supplier.</span
+                  ></label
+                ><label class="choice"
+                  ><input type="radio" name="persona" value="business" /><strong
+                    >Business & market trading</strong
+                  ><span
+                    >Explore the route to portfolio planning and bids.</span
+                  ></label
+                >
+              </div>
+            </fieldset>
+            <div id="business-info" hidden class="callout">
+              <h2>A different kind of energy plan.</h2>
+              <p>
+                A business can buy and export through a retail contract without
+                placing exchange bids. Direct market participation needs access
+                through a trading member or aggregator and balance
+                responsibility.
+              </p>
+              <p>
+                Our next business model will combine price, load and generation
+                scenarios with constrained optimisation, imbalance costs and a
+                downside-risk budget. Bids must be calculated before auction
+                results exist.
+              </p>
+              <p>
+                <strong
+                  >Wholesale bidding is not available in this household
+                  pilot.</strong
+                >
+                There are no orders or device commands on this site.
+              </p>
+              <a
+                href="https://www.epexspot.com/en/basicspowermarket"
+                target="_blank"
+                rel="noopener"
+                >How the power market works ↗</a
+              >
+            </div>
+            <div id="household-setup">
+              <fieldset>
+                <legend>Which electricity plan are you on?</legend>
+                <p class="hint">
+                  Use the plan you already have. Your tariff card contains the
+                  exact prices and contract start month.
+                </p>
+                <div class="two">
+                  <label
+                    >Your supplier<select id="supplier" required>
+                      <option value="">Choose your supplier</option>
+                    </select></label
+                  ><label
+                    >Your plan<select id="contract-plan" required></select
+                  ></label>
+                </div>
+                <div class="two">
+                  <label
+                    >Plan name on your bill<input
+                      id="contract-name"
+                      maxlength="120"
+                      required
+                      placeholder="e.g. Dynamic Online" /></label
+                  ><label
+                    >Contract start month<input
+                      id="contract-month"
+                      type="month"
+                      min="2000-01"
+                      max="2099-12"
+                      required
+                  /></label>
+                </div>
+                <p id="contract-note" class="hint"></p>
+                <a id="plan-source" target="_blank" rel="noopener" hidden
+                  >Supplier’s plan information ↗</a
+                >
+                <details>
+                  <summary>Supplier coverage & official comparisons</summary>
+                  <p id="directory-scope"></p>
+                  <p>
+                    Directory checked 6 September 2026. We have billing-interval
+                    templates for ENGIE Dynamic and Luminus Dynamic Online.
+                    Rates for every contract still need your tariff card; this
+                    is not a complete offer comparison.
+                  </p>
+                  <a id="directory-source" target="_blank" rel="noopener"
+                    >Regional supplier directory ↗</a
+                  >
+                  ·
+                  <a id="comparison-source" target="_blank" rel="noopener"
+                    >Compare current offers ↗</a
+                  >
+                </details>
+                <div class="two">
+                  <label
+                    >How does your buying price change?<select id="buy-kind">
+                      <option value="dynamic">
+                        Dynamic — follows day-ahead prices
+                      </option>
+                      <option value="fixed">
+                        Fixed — same rate throughout this day
+                      </option>
+                      <option value="variable">
+                        Monthly / quarterly variable
+                      </option>
+                      <option value="tou">
+                        Day / night or other time bands
+                      </option>
+                    </select></label
+                  ><label
+                    >Buying price interval<select id="buy-interval">
+                      <option value="15">Every 15 minutes</option>
+                      <option value="60">Every hour</option>
+                    </select></label
+                  >
+                </div>
+                <p id="kind-note" class="hint">
+                  Tomorrow’s published market prices will be adjusted with your
+                  contract formula.
+                </p>
+                <div class="two">
+                  <label
+                    ><span id="rate-label">All-in price adder (EUR/kWh)</span
+                    ><input
+                      id="buy-rate"
+                      type="number"
+                      step="0.00001"
+                      min="-1"
+                      max="5"
+                      required
+                      placeholder="From your tariff card" /></label
+                  ><label id="multiplier-label"
+                    >Wholesale multiplier<input
+                      id="buy-multiplier"
+                      type="number"
+                      step="0.00001"
+                      min="0"
+                      max="5"
+                      value="1"
+                      required
+                  /></label>
+                </div>
+                <p class="hint">
+                  Dynamic buying price = wholesale EUR/kWh × multiplier + adder.
+                  Include applicable variable taxes and network charges. Annual
+                  fixed fees do not affect the cheapest time and are excluded
+                  from this day’s estimate.
+                </p>
+                <details id="export-settings">
+                  <summary>My export contract</summary>
+                  <div class="two">
+                    <label
+                      >Export price<select id="sell-kind">
+                        <option value="fixed">
+                          Fixed / constant for this day
+                        </option>
+                        <option value="dynamic">Dynamic</option>
+                      </select></label
+                    ><label
+                      >Export price interval<select id="sell-interval">
+                        <option value="15">Every 15 minutes</option>
+                        <option value="60">Every hour</option>
+                      </select></label
+                    ><label
+                      >Fixed export rate (EUR/kWh)<input
+                        id="sell-rate"
+                        type="number"
+                        step="0.00001"
+                        min="-2"
+                        max="5"
+                        value="0" /></label
+                    ><label
+                      >Export multiplier<input
+                        id="sell-multiplier"
+                        type="number"
+                        step="0.00001"
+                        min="0"
+                        max="5"
+                        value="1" /></label
+                    ><label
+                      >Export adder (EUR/kWh)<input
+                        id="sell-adder"
+                        type="number"
+                        step="0.00001"
+                        min="-2"
+                        max="5"
+                        value="0"
+                    /></label>
+                  </div>
+                  <p class="hint">
+                    Dynamic export = wholesale × multiplier + adder. Enter a
+                    negative adder if your supplier deducts a fee. A zero export
+                    rate assumes no payment.
+                  </p>
+                </details>
+                <label class="confirm"
+                  ><input id="rates-confirmed" type="checkbox" required />I’ve
+                  checked these rates against my contract. They are not
+                  supplier-verified defaults.</label
+                >
+              </fieldset>
+              <fieldset>
+                <legend>What’s at home?</legend>
+                <p class="hint">
+                  Start with what you have. You can adjust capacities and
+                  schedules in your planner.
+                </p>
+                <div class="choice-grid">
+                  <label class="choice"
+                    ><input id="has-solar" type="checkbox" /><strong
+                      >☀ Solar panels</strong
+                    ><span>Use more of your own generation.</span></label
+                  ><label class="choice"
+                    ><input id="has-battery" type="checkbox" /><strong
+                      >▤ Home battery</strong
+                    ><span>Store energy for when it matters.</span></label
+                  ><label class="choice"
+                    ><input id="has-ev" type="checkbox" /><strong
+                      >↯ Electric car</strong
+                    ><span>Ready to go by your departure.</span></label
+                  >
+                </div>
+                <label
+                  >Your priority<select id="priority">
+                    <option value="cost">Spend less on energy</option>
+                    <option value="solar">Use more of my own solar</option>
+                    <option value="peak">Keep my grid demand low</option>
+                  </select></label
+                >
+              </fieldset>
+              <button type="submit" class="primary" id="continue">
+                Build my tomorrow <span>→</span>
+              </button>
+              <p class="hint">
+                Your setup is saved in this browser. Load and solar profiles
+                remain illustrative until you import your own.
+              </p>
+            </div>
+          </form>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <span>Designed around your energy.</span
+      ><span
+        >Maps:
+        <a href="https://www.naturalearthdata.com/about/terms-of-use/"
+          >Natural Earth</a
+        >
+        ·
+        <a href="https://www.geoboundaries.org/"
+          >geoBoundaries / Eurostat, CC BY 4.0</a
+        ></span
+      ><span>LOCAL ADVISORY PREVIEW</span>
+    </footer>
+  </body>
+</html>

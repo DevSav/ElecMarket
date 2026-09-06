@@ -1,0 +1,110 @@
+{
+  "checked_at": "2026-09-06",
+  "regions": {
+    "flanders": {
+      "label": "Flanders",
+      "source": "https://www.vlaamsenutsregulator.be/elektriciteit-en-aardgas/energiecontracten-en-leveranciers/overzicht-energieleveranciers-met-leveringsvergunning",
+      "comparison": "https://www.vtest.be/",
+      "scope": "Electricity licence holders. A licence does not mean a household offer is currently available.",
+      "suppliers": [
+        "Alix (Aya Energy)",
+        "Aspiravi Energy",
+        "Axpo Benelux",
+        "Belgian Eco Energy",
+        "Belvus",
+        "Bolt Energie",
+        "DATS 24",
+        "Dots Energy",
+        "Ecofix Gas & Power",
+        "Ecopower",
+        "Eddy Grid Belgium",
+        "ENGIE",
+        "Elegant",
+        "Elektriciteitsbedrijf Merksplas",
+        "Elexys",
+        "Elindus",
+        "Eneco",
+        "Energie.be",
+        "EnergyVision",
+        "Energy Knights",
+        "Energy Together",
+        "Enwyse Belgium",
+        "Frank Energie",
+        "GETEC Energie",
+        "Luminus",
+        "OCTA+",
+        "Mega",
+        "RWE Supply & Trading",
+        "Scholt Energy",
+        "Sparki",
+        "TotalEnergies Gas & Power Western Europe",
+        "TotalEnergies Gas & Power Limited",
+        "TotalEnergies",
+        "Trevion",
+        "Ukko Energy",
+        "Vlaams Energiebedrijf",
+        "Wase Wind",
+        "Yuso"
+      ]
+    },
+    "wallonia": {
+      "label": "Wallonia",
+      "source": "https://www.cwape.be/node/163",
+      "comparison": "https://www.compacwape.be/",
+      "scope": "Regulator residential directory. Availability and eligibility must be checked with the supplier; EnergyVision SA is marked without a commercial offer.",
+      "suppliers": [
+        "Aspiravi Energy",
+        "Bolt Energie",
+        "Cociter",
+        "DATS 24",
+        "Ecofix Gas & Power",
+        "Eneco",
+        "EnergyVision",
+        "ENGIE",
+        "Luminus",
+        "OCTA+",
+        "Mega",
+        "Solarbuild 7 (EnergyVision)",
+        "Sparki",
+        "TotalEnergies"
+      ]
+    },
+    "brussels": {
+      "label": "Brussels",
+      "source": "https://brugel.brussels/themes/les-acteurs-du-marche-10/liste-des-fournisseurs-28",
+      "comparison": "https://www.brusim.be/",
+      "scope": "Regulator residential directory. Eneco is listed for existing customers only.",
+      "suppliers": [
+        "Bolt Energie",
+        "Eneco",
+        "Brusol (EnergyVision)",
+        "ENGIE",
+        "Luminus",
+        "Mega",
+        "TotalEnergies"
+      ]
+    }
+  },
+  "templates": [
+    {
+      "supplier": "ENGIE",
+      "name": "Dynamic — contracts from October 2025",
+      "min_month": "2025-10",
+      "minutes": 15,
+      "source": "https://www.engie.be/nl/dynamic-pricing/"
+    },
+    {
+      "supplier": "ENGIE",
+      "name": "Dynamic — contracts through September 2025",
+      "max_month": "2025-09",
+      "minutes": 60,
+      "source": "https://www.engie.be/nl/dynamic-pricing/"
+    },
+    {
+      "supplier": "Luminus",
+      "name": "Dynamic Online",
+      "minutes": 60,
+      "source": "https://www.luminus.be/nl/prive/energietarieven/dynamic/"
+    }
+  ]
+}

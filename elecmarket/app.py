@@ -1,37 +1,25 @@
 """Single-user local pilot service. Authentication is required before public hosting."""
-from contextlib import asynccontextmanager, contextmanager
+from contextlib import asynccontextmanager
+from datetime import date as Date
 from pathlib import Path
 import csv
 import io
 import json
-import os
-import sqlite3
 from threading import BoundedSemaphore
 from uuid import UUID
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, Query
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from .models import PlanRequest
 from .optimizer import PlanningError
 from .service import build_plan
+from .storage import connection
+from .prices import get_prices, PriceError
 
 STATIC = Path(__file__).parent / "static"
 SOLVER_SLOTS = BoundedSemaphore(2)
-
-
-@contextmanager
-def connection():
-    path = Path(os.environ.get("ELECMARKET_DB", "var/plans.sqlite3"))
-    path.parent.mkdir(parents=True, exist_ok=True)
-    db = sqlite3.connect(path, timeout=10)
-    try:
-        db.execute("CREATE TABLE IF NOT EXISTS plans (id TEXT PRIMARY KEY, payload TEXT NOT NULL)")
-        yield db
-        db.commit()
-    finally:
-        db.close()
 
 
 @asynccontextmanager
@@ -41,7 +29,7 @@ async def lifespan(app):
     yield
 
 
-app = FastAPI(title="ElecMarket", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="ElecMarket", version="0.2.0", lifespan=lifespan)
 
 
 @app.middleware("http")
@@ -68,7 +56,14 @@ async def headers(request: Request, call_next):
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "version": "0.1.0", "mode": "local-advisory"}
+    return {"status": "ok", "version": "0.2.0", "mode": "local-advisory"}
+
+
+@app.get("/api/prices")
+def published_prices(delivery_date: Date = Query(alias="date")):
+    if not Date(2000,1,1) <= delivery_date <= Date(2099,12,31):
+        raise HTTPException(422,"Select a delivery date between 2000 and 2099.")
+    return get_prices(delivery_date)
 
 
 @app.post("/api/plans", status_code=201)
@@ -77,6 +72,8 @@ def create_plan(request: PlanRequest):
         raise HTTPException(429, "Planner is busy. Try again shortly.")
     try:
         payload = build_plan(request)
+    except PriceError as exc:
+        raise HTTPException(exc.status_code,str(exc)) from exc
     except PlanningError as exc:
         raise HTTPException(422, str(exc)) from exc
     finally:
@@ -116,6 +113,11 @@ def export_csv(plan_id: UUID):
 
 @app.get("/")
 def home():
+    return FileResponse(STATIC / "welcome.html")
+
+
+@app.get("/planner")
+def planner():
     return FileResponse(STATIC / "index.html")
 
 

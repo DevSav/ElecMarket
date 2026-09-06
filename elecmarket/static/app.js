@@ -2,6 +2,11 @@
 const $ = (id) => document.getElementById(id);
 let imported = null,
   currentPlan = null;
+let setupRevision = 0;
+let marketDay = null,
+  priceCheckVersion = 0,
+  priceTimer = null,
+  planning = false;
 const money = (x) =>
   new Intl.NumberFormat("en-BE", { style: "currency", currency: "EUR" }).format(
     x,
@@ -95,16 +100,26 @@ function household() {
       departure_hour: number("departure"),
     },
     tariff: {
+      supplier: $("contract-supplier").value,
+      plan_name: $("contract-plan-name").value,
+      contract_month: $("contract-start").value || null,
+      import_interval_minutes: number("import-interval"),
+      export_interval_minutes: number("export-interval"),
       kind: $("tariff").value,
       dynamic_adder_eur_kwh: number("import-price"),
       fixed_import_eur_kwh: number("import-price"),
       export_eur_kwh: number("export-price"),
+      import_multiplier: number("import-multiplier"),
+      export_kind: $("export-kind").value,
+      export_multiplier: number("export-multiplier"),
+      export_adder_eur_kwh: number("export-adder"),
       prior_month_peak_kw: number("prior-peak"),
       incremental_peak_eur_kw: number("peak-rate"),
     },
   };
 }
 form.addEventListener("change", (event) => {
+  setupRevision++;
   if (event.target.id === "battery-model") {
     const presets = { compact: [5, 2.5], standard: [10, 5], large: [15, 5] };
     const p = presets[event.target.value];
@@ -129,6 +144,13 @@ form.addEventListener("change", (event) => {
       "Your setup changed. Create a new plan to update the results.";
     $("plan-results").classList.add("is-stale");
   }
+  updateSourceBanner();
+  if (["date", "price-mode", "tariff", "export-kind"].includes(event.target.id))
+    refreshPrices();
+  else {
+    renderPrices();
+    updatePlanButtons();
+  }
 });
 function showError(message) {
   $("error").hidden = false;
@@ -147,9 +169,10 @@ $("data-file").addEventListener("change", async () => {
         "Expected intervals, source_name and issued_at. See docs/input-format.md.",
       );
     imported = data;
+    setupRevision++;
     $("clear-import").hidden = false;
-    $("source-banner").querySelector("div").textContent =
-      `Imported ${file.name}. These all-in interval prices, load and solar values override the sample profiles. The selected date must match.`;
+    updateSourceBanner();
+    renderPrices();
     $("error").hidden = true;
     if (currentPlan) {
       $("status").textContent = "New data loaded. Create a plan to apply it.";
@@ -163,13 +186,20 @@ $("data-file").addEventListener("change", async () => {
 });
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
+  const submittedRevision = setupRevision;
   $("error").hidden = true;
-  for (const button of form.querySelectorAll("button[type=submit]"))
-    button.disabled = true;
+  planning = true;
+  updatePlanButtons();
   $("status").textContent =
     "Balancing your energy needs and checking a feasible reference plan…";
   try {
-    const body = { household: household() };
+    const body = { household: household(), price_mode: $("price-mode").value };
+    if (
+      needsPublished() &&
+      marketDay?.status === "available" &&
+      marketDay.date === $("date").value
+    )
+      body.price_snapshot_id = marketDay.snapshot_id;
     if (imported)
       Object.assign(body, {
         intervals: imported.intervals,
@@ -196,12 +226,17 @@ form.addEventListener("submit", async (event) => {
     $("plan-results").scrollIntoView({ behavior: "smooth", block: "start" });
     history.replaceState(null, "", `?plan=${result.id}`);
     $("status").textContent = "Plan ready. Review your schedule below.";
+    if (submittedRevision !== setupRevision) {
+      $("plan-results").classList.add("is-stale");
+      $("status").textContent =
+        "Plan saved for the submitted settings. Your setup changed while it ran; create a new plan to apply the changes.";
+    }
   } catch (e) {
     showError(e.message);
     $("status").textContent = "No new plan was created.";
   } finally {
-    for (const button of form.querySelectorAll("button[type=submit]"))
-      button.disabled = false;
+    planning = false;
+    updatePlanButtons();
   }
 });
 function insight(icon, title, description) {
@@ -229,7 +264,13 @@ function render(plan) {
   $("saving").textContent = money(plan.cost_difference_eur);
   $("peak").textContent = `${m.peak_import_kw.toFixed(1)} kW`;
   $("data-badge").textContent =
-    plan.source.kind === "demo" ? "Sample data" : "Imported inputs";
+    plan.source.kind === "published"
+      ? `Published prices · ${plan.source.profiles} profiles`
+      : plan.source.kind === "contract"
+        ? `Fixed contract · ${plan.source.profiles} profiles`
+        : plan.source.kind === "demo"
+          ? "Sample data"
+          : "Imported inputs";
   $("hero-copy").textContent =
     `${plan.schedule.length} quarter-hour decisions, designed around your ${h.goal === "cost" ? "cost" : h.goal === "solar" ? "grid consumption" : "peak demand"} priority. No devices are controlled.`;
   $("chart-title").textContent = `Energy schedule · ${h.date}`;
@@ -377,12 +418,252 @@ if (savedPlan) {
 
 $("clear-import").addEventListener("click", () => {
   imported = null;
+  setupRevision++;
   $("clear-import").hidden = true;
-  $("source-banner").querySelector("div").textContent =
-    "Sample mode: prices, solar and household profiles are illustrative, not live data.";
+  updateSourceBanner();
+  renderPrices();
   if (currentPlan) {
     $("plan-results").classList.add("is-stale");
     $("status").textContent =
-      "Sample data selected. Create a new plan to apply it.";
+      "Illustrative load and solar selected. Create a new plan to apply them.";
   }
 });
+
+function needsPublished() {
+  return (
+    $("price-mode").value === "published" &&
+    ($("tariff").value === "dynamic" || $("export-kind").value === "dynamic")
+  );
+}
+
+function updateSourceBanner() {
+  const profiles = imported
+    ? `Imported load and solar from ${imported.source_name}.`
+    : "Household load and solar profiles are illustrative.";
+  $("source-banner").querySelector("div").textContent =
+    $("price-mode").value === "published"
+      ? `${profiles} Published wholesale prices use your tariff adjustments; fixed rates use your contract settings.`
+      : imported
+        ? `Imported prices, load and solar from ${imported.source_name}. The selected date must match.`
+        : "Sample mode: prices, load and solar are illustrative, not live data.";
+  $("clear-import").textContent = "Use sample profiles";
+}
+
+function updatePlanButtons() {
+  const blocked =
+    needsPublished() &&
+    (!marketDay ||
+      marketDay.date !== $("date").value ||
+      marketDay.status !== "available");
+  for (const button of form.querySelectorAll("button[type=submit]")) {
+    button.disabled = planning || blocked;
+    button.title = blocked
+      ? "A complete published price schedule is required. Check the price panel or explicitly choose sample mode."
+      : "";
+  }
+}
+
+function adjustedPrices(wholesale, start) {
+  const hour = start ? Math.floor(Date.parse(start) / 3600000) : null;
+  const points = (marketDay?.intervals || []).filter(
+    (p) => Math.floor(Date.parse(p.start) / 3600000) === hour,
+  );
+  const average =
+    points.length === 4 && points.every((p) => p.price_eur_mwh !== null)
+      ? points.reduce((sum, p) => sum + p.price_eur_mwh, 0) / 4
+      : null;
+  const base = (number("import-interval") === 60 ? average : wholesale) / 1000;
+  const exportBase =
+    (number("export-interval") === 60 ? average : wholesale) / 1000;
+  return [
+    $("tariff").value === "fixed"
+      ? number("import-price")
+      : number("import-interval") === 60 && average === null
+        ? null
+        : base * number("import-multiplier") + number("import-price"),
+    $("export-kind").value === "fixed"
+      ? number("export-price")
+      : number("export-interval") === 60 && average === null
+        ? null
+        : exportBase * number("export-multiplier") + number("export-adder"),
+  ];
+}
+
+function renderPrices() {
+  $("best-hour").hidden = true;
+  const enabled = needsPublished();
+  $("refresh-prices").hidden = !enabled;
+  $("price-attribution").hidden = !enabled;
+  $("price-summary").hidden = true;
+  $("price-details").hidden = true;
+  $("price-coverage").textContent = "";
+  $("price-retrieved").textContent = "";
+  if (!enabled) {
+    $("price-badge").textContent =
+      $("price-mode").value === "published"
+        ? "Fixed contract"
+        : imported
+          ? "Imported prices"
+          : "Sample mode";
+    $("price-message").textContent =
+      $("price-mode").value === "published"
+        ? "Your import and export rates are fixed. The planner uses your contract rates without fetching wholesale prices."
+        : "Published prices are not used in this mode. Select published Belgian prices to connect the feed.";
+    return;
+  }
+  if (!marketDay || marketDay.date !== $("date").value) {
+    $("price-badge").textContent = "Checking";
+    $("price-message").textContent =
+      "Checking published prices for the selected day…";
+    return;
+  }
+  const labels = {
+    available: "Published",
+    partial: "Incomplete",
+    not_published: "Not published yet",
+    rate_limited: "Retry shortly",
+    unavailable: "Feed unavailable",
+  };
+  $("price-badge").textContent = labels[marketDay.status] || "Unavailable";
+  $("price-badge").dataset.state = marketDay.status;
+  $("price-coverage").textContent =
+    `${marketDay.available_intervals || 0} / ${marketDay.expected_intervals || "—"} intervals · ${marketDay.date}`;
+  $("price-message").textContent = marketDay.message;
+  const time = marketDay.retrieved_at || marketDay.checked_at;
+  $("price-retrieved").textContent = time
+    ? `${marketDay.retrieved_at ? "Retrieved" : "Checked"} ${new Date(time).toLocaleString("en-GB", { timeZone: "Europe/Brussels" })} Brussels time${marketDay.from_cache ? " · cached" : ""}. Retrieval time is not the original publication time.`
+    : "Tomorrow's prices normally become available in the afternoon. Missing intervals are never estimated here.";
+  $("price-source-link").href =
+    marketDay.source_url || "https://api.energy-charts.info/";
+  const available = (marketDay.intervals || []).filter(
+    (x) => x.price_eur_mwh !== null,
+  );
+  if (available.length) {
+    const rates = available
+      .map((x) => adjustedPrices(x.price_eur_mwh, x.start)[0])
+      .filter((x) => x !== null);
+    if (rates.length) {
+      $("price-low").textContent = `${Math.min(...rates).toFixed(3)} EUR/kWh`;
+      $("price-high").textContent = `${Math.max(...rates).toFixed(3)} EUR/kWh`;
+      $("price-summary").hidden = false;
+    }
+    if (
+      marketDay.status === "available" &&
+      rates.length === marketDay.intervals.length
+    ) {
+      $("best-hour").hidden = false;
+      if (Math.max(...rates) - Math.min(...rates) < 1e-9) {
+        $("best-hour-time").textContent = "The same buying rate all day";
+        $("best-hour-copy").textContent =
+          "Timing alone does not reduce your buying price. Your solar, export rate and peak demand may still matter.";
+      } else {
+        let best = 0,
+          lowest = Infinity;
+        for (let i = 0; i <= rates.length - 4; i++) {
+          const cost = rates.slice(i, i + 4).reduce((a, b) => a + b, 0) / 4;
+          if (cost < lowest) {
+            lowest = cost;
+            best = i;
+          }
+        }
+        const start = new Date(marketDay.intervals[best].start);
+        const end = new Date(start.getTime() + 3600000);
+        const time = (d) =>
+          d.toLocaleTimeString("en-GB", {
+            timeZone: "Europe/Brussels",
+            hour: "2-digit",
+            minute: "2-digit",
+            timeZoneName: "shortOffset",
+          });
+        $("best-hour-time").textContent = `${time(start)} – ${time(end)}`;
+        $("best-hour-copy").textContent =
+          `${lowest.toFixed(3)} EUR/kWh average for ${marketDay.date}, using your contract inputs. One cheapest continuous hour for a steady load; your full plan also considers solar, charging deadlines and power limits.`;
+      }
+    }
+  }
+  $("price-details").hidden = !(marketDay.intervals || []).length;
+  $("price-table-body").replaceChildren(
+    ...(marketDay.intervals || []).map((point) => {
+      const row = document.createElement("tr");
+      const time = new Date(point.start).toLocaleTimeString("en-GB", {
+        timeZone: "Europe/Brussels",
+        hour: "2-digit",
+        minute: "2-digit",
+        timeZoneName: "shortOffset",
+      });
+      const rates =
+        point.price_eur_mwh === null
+          ? ["Unavailable", "—", "—"]
+          : [
+              point.price_eur_mwh.toFixed(2),
+              ...adjustedPrices(point.price_eur_mwh, point.start).map((x) =>
+                x === null ? "Incomplete hour" : x.toFixed(4),
+              ),
+            ];
+      for (const value of [time, ...rates]) {
+        const cell = document.createElement("td");
+        cell.textContent = value;
+        row.append(cell);
+      }
+      return row;
+    }),
+  );
+}
+
+async function refreshPrices() {
+  clearTimeout(priceTimer);
+  const version = ++priceCheckVersion,
+    date = $("date").value;
+  marketDay = null;
+  renderPrices();
+  updatePlanButtons();
+  if (!needsPublished() || !date) return;
+  $("refresh-prices").disabled = true;
+  try {
+    const response = await fetch(
+      `/api/prices?date=${encodeURIComponent(date)}`,
+    );
+    if (!response.ok)
+      throw Error("Could not retrieve published prices. Please retry.");
+    const data = await response.json();
+    if (version !== priceCheckVersion) return;
+    marketDay = data;
+    const previous = currentPlan?.source.market;
+    if (
+      previous &&
+      currentPlan.household.date === date &&
+      data.status === "available" &&
+      previous.snapshot_id !== data.snapshot_id
+    ) {
+      $("plan-results").classList.add("is-stale");
+      $("status").textContent =
+        "The published price curve changed. Create a new plan to use the latest prices.";
+    }
+  } catch (error) {
+    if (version !== priceCheckVersion) return;
+    marketDay = {
+      date,
+      status: "unavailable",
+      message: error.message,
+      intervals: [],
+      retry_after_seconds: 60,
+    };
+  } finally {
+    if (version === priceCheckVersion) {
+      $("refresh-prices").disabled = false;
+      renderPrices();
+      updatePlanButtons();
+      if (needsPublished())
+        priceTimer = setTimeout(
+          () => {
+            if (!document.hidden && !planning) refreshPrices();
+            else priceTimer = setTimeout(refreshPrices, 60000);
+          },
+          Math.max(60, marketDay?.retry_after_seconds || 60) * 1000,
+        );
+    }
+  }
+}
+$("refresh-prices").addEventListener("click", refreshPrices);
+updateSourceBanner();
+refreshPrices();

@@ -22,9 +22,11 @@ Only one interval is shown above; actual files need **the full selected local da
 
 Prices are final EUR/kWh retail prices, not wholesale EUR/MWh. Load/PV are average kW per interval. Convert quarter-hour kWh readings to kW by multiplying by four. Exclude separately modeled battery/EV loads from base consumption to avoid double-counting.
 
-Imported intervals override sample profiles. Physical controls still come from the form. Enter nonzero solar capacity for nonzero PV and select the matching date. Select **Use sample data** to leave imported mode.
+Imported intervals override sample load/solar profiles. Physical controls still come from the form. Enter nonzero solar capacity for nonzero PV and select the matching date. Select **Use sample profiles** to leave imported-profile mode; this does not turn off published prices.
 
-API: add `household` to the JSON and POST `/api/plans`. See `/docs` for the full schema. Inspect `/api/plans/{id}/inputs` and export `/api/plans/{id}/csv`.
+In **Published Belgian day-ahead prices** mode, imported price columns are replaced with published wholesale prices converted using your contract settings. In **Sample / imported interval prices** mode, imported prices are used as supplied. The original full-interval schema remains required in both modes. `issued_at` refers to the imported household forecasts; the published curve has separate retrieval provenance and does not invent a publication timestamp.
+
+API: add `household` to the JSON and POST `/api/plans`. Set `price_mode` to `published` to replace imported prices with the feed; the API default is `demo`, which preserves imported prices. See `/docs` for the full schema. Inspect `/api/plans/{id}/inputs` and export `/api/plans/{id}/csv`. Published plans include `market_prices` in their input snapshot with original EUR/MWh values, license and retrieval metadata.
 
 Saved bundles are audit artifacts. Exporting demo intervals does not turn them into observations. Historical actual load/PV must not masquerade as archived forecasts in performance evaluation.
 

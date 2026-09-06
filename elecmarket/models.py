@@ -52,10 +52,20 @@ class EV(Model):
 
 
 class Tariff(Model):
+    supplier: str = Field(default="Custom supplier", max_length=120)
+    plan_name: str = Field(default="Custom contract", max_length=120)
+    contract_month: Optional[str] = Field(default=None, pattern=r"^20\d{2}-(0[1-9]|1[0-2])$")
+    import_interval_minutes: Literal[15, 60] = 15
+    export_interval_minutes: Literal[15, 60] = 15
     kind: Literal["dynamic", "fixed"] = "dynamic"
     fixed_import_eur_kwh: float = Field(default=0.30, ge=-2, le=5)
     dynamic_adder_eur_kwh: float = Field(default=0.15, ge=-1, le=5)
+    import_multiplier: float = Field(default=1, ge=0, le=5,
+        description="All-in multiplier on wholesale EUR/kWh, including applicable proportional adjustments")
     export_eur_kwh: float = Field(default=0.05, ge=-2, le=5)
+    export_kind: Literal["fixed", "dynamic"] = "fixed"
+    export_multiplier: float = Field(default=1, ge=0, le=5)
+    export_adder_eur_kwh: float = Field(default=0, ge=-2, le=5)
     prior_month_peak_kw: float = Field(default=2.5, ge=0, le=100)
     incremental_peak_eur_kw: float = Field(default=0, ge=0, le=100,
         description="User-supplied marginal monthly peak coefficient; not an official tariff")
@@ -64,7 +74,7 @@ class Tariff(Model):
 class Household(Model):
     country: Literal["BE"] = "BE"
     region: Literal["flanders", "wallonia", "brussels"] = "flanders"
-    date: Date = Field(default_factory=Date.today)
+    date: Date = Field(default_factory=Date.today, ge=Date(2000,1,1), le=Date(2099,12,31))
     goal: Literal["cost", "solar", "peak"] = "cost"
     daily_load_kwh: float = Field(default=12, gt=0, le=300)
     solar_kwp: float = Field(default=5, ge=0, le=100)
@@ -85,6 +95,8 @@ class Interval(Model):
 
 class PlanRequest(Model):
     household: Household = Field(default_factory=Household)
+    price_mode: Literal["demo", "published"] = "demo"
+    price_snapshot_id: Optional[str] = Field(default=None, pattern=r"^[a-f0-9]{64}$")
     intervals: Optional[list[Interval]] = None
     source_name: str = Field(default="", max_length=200)
     issued_at: Optional[datetime] = None

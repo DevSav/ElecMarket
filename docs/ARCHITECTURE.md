@@ -34,7 +34,11 @@ The reference ignores interval prices, minimizes import energy and applies small
 
 Generate Brussels midnight-to-midnight boundaries in UTC to get 92/96/100 intervals. Imports must match every start and include offsets. Local labels include offsets for repeated hours.
 
-Imported prices are all-in; tariff form fields generate demo prices only. Source/issue metadata is mandatory and issue time must precede the horizon. This does not prove historical availability; provider adapters must verify publication/revision metadata.
+Imported prices are all-in. In published mode, a complete fetched price curve replaces them using the entered tariff formula; in sample/imported mode they remain authoritative. Source/issue metadata for imported profiles is mandatory and issue time must precede the horizon. This does not prove historical availability.
+
+The Belgian price adapter calls only the fixed Energy-Charts endpoint with a BE bidding zone and validated delivery date. It validates units, quarter-hour boundaries, duplicates, finite values and the expected reuse license. SQLite caches successful curves for 15 minutes and errors/partial curves for 60 seconds, honoring longer Retry-After values. An atomic provider gate limits uncached requests across processes sharing the database. There is no stale-as-current fallback after expiry. See PUBLISHED_PRICES.md for the complete contract.
+
+Each published plan saves the exact normalized EUR/MWh snapshot and derived retail prices. The optional preview hash prevents silently optimizing a different revised curve. Retrieval time is recorded separately; the provider supplies no original publication timestamp, so these snapshots are not evidence of pre-auction forecast availability.
 
 Offline forecasters use complete quarter-hour UTC histories and 24-hour UTC lags, with Brussels calendar features. Their evaluation operates in 96-interval blocks, not a production local-day scheduler. No future values enter each training block.
 
