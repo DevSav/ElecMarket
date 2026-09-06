@@ -1,0 +1,605 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#103e36" />
+    <title>ElecMarket — Your home's energy, in balance</title>
+    <link rel="stylesheet" href="/static/style.css?v=0.1.0" />
+    <script src="/static/app.js?v=0.1.0" defer></script>
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="ElecMarket home"
+        ><span class="brand-icon">ϟ</span> elecmarket<span class="brand-dot"
+          >.</span
+        ></a
+      >
+      <div class="workspace">YOUR HOME WORKSPACE</div>
+      <nav aria-label="Main navigation">
+        <a href="#overview" class="active">◈ <span>Energy planner</span></a
+        ><a href="#home-settings">⌂ <span>Your home</span></a
+        ><a href="#method">◎ <span>How it works</span></a>
+      </nav>
+      <div class="sidebar-bottom">
+        <span class="country">🇧🇪</span>
+        <div>Made for your home<small>Belgium · Europe/Brussels</small></div>
+      </div>
+    </aside>
+    <div class="shell">
+      <header>
+        <div>
+          <span class="breadcrumb">Your home</span
+          ><span class="separator">/</span> Energy planner
+        </div>
+        <span class="pilot"><i></i> Advisory preview</span>
+      </header>
+      <main id="overview">
+        <div class="page-heading">
+          <div>
+            <p class="eyebrow">LESS GUESSWORK. BETTER ENERGY.</p>
+            <h1>A good day for your energy.</h1>
+            <p>Solar, storage and your next journey. One thoughtful plan.</p>
+          </div>
+          <div class="date-card">
+            <span>PLANNING FOR</span><strong id="day-label">Tomorrow</strong>
+          </div>
+        </div>
+        <div class="notice" id="source-banner">
+          <span>◌</span>
+          <div>
+            <strong>Explore with a sample home.</strong> Prices and household
+            profiles are illustrative. Add your own interval data to plan with
+            your inputs.
+          </div>
+          <button type="button" id="import-trigger">Import data ↗</button
+          ><button type="button" id="clear-import" hidden>
+            Use sample data</button
+          ><input
+            type="file"
+            id="data-file"
+            accept="application/json,.json"
+            hidden
+          />
+        </div>
+        <div class="layout">
+          <section class="settings card" id="home-settings">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">MAKE IT YOURS</p>
+                <h2>Your home setup</h2>
+              </div>
+              <span class="step">01</span>
+            </div>
+            <form id="planner-form">
+              <button class="primary quick-plan" type="submit">
+                Create my energy plan <span>→</span>
+              </button>
+              <fieldset>
+                <legend>Location & day</legend>
+                <div class="two">
+                  <label
+                    >Region<select id="region">
+                      <option value="flanders">Flanders</option>
+                      <option value="wallonia">Wallonia</option>
+                      <option value="brussels">Brussels</option>
+                    </select></label
+                  ><label
+                    >Planning date<input id="date" type="date" required
+                  /></label>
+                </div>
+                <div class="two">
+                  <label
+                    >Home use <span>kWh/day</span
+                    ><input
+                      id="load"
+                      type="number"
+                      min="0.1"
+                      max="300"
+                      step="0.1"
+                      value="12"
+                      required /></label
+                  ><label
+                    >Grid limit <span>kW</span
+                    ><input
+                      id="grid"
+                      type="number"
+                      min="0.1"
+                      max="100"
+                      step="0.1"
+                      value="9.2"
+                      required
+                  /></label>
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend>Your priority</legend>
+                <div class="goal-options">
+                  <label
+                    ><input
+                      type="radio"
+                      name="goal"
+                      value="cost"
+                      checked
+                    /><span
+                      >↘ Lower cost<small
+                        >Balance prices and battery wear</small
+                      ></span
+                    ></label
+                  ><label
+                    ><input type="radio" name="goal" value="solar" /><span
+                      >☀ Less grid energy<small
+                        >Use solar and storage together</small
+                      ></span
+                    ></label
+                  ><label
+                    ><input type="radio" name="goal" value="peak" /><span
+                      >≋ Lower peaks<small
+                        >Spread demand across the day</small
+                      ></span
+                    ></label
+                  >
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend>
+                  <label class="toggle"
+                    ><input id="battery-enabled" type="checkbox" checked /> Home
+                    battery</label
+                  >
+                </legend>
+                <div id="battery-fields">
+                  <label
+                    >Battery profile<select id="battery-model">
+                      <option value="custom">
+                        Custom / enter your specifications
+                      </option>
+                      <option value="compact">
+                        Illustrative compact · 5 kWh / 2.5 kW
+                      </option>
+                      <option value="standard">
+                        Illustrative standard · 10 kWh / 5 kW
+                      </option>
+                      <option value="large">
+                        Illustrative large · 15 kWh / 5 kW
+                      </option>
+                    </select></label
+                  >
+                  <p class="hint">
+                    Enter your model name and installer-confirmed usable limits.
+                  </p>
+                  <label
+                    >Model name<input
+                      id="model-name"
+                      value="My home battery"
+                      maxlength="100"
+                  /></label>
+                  <div class="two">
+                    <label
+                      >Capacity <span>kWh</span
+                      ><input
+                        id="capacity"
+                        type="number"
+                        min="0.1"
+                        max="200"
+                        step="0.1"
+                        value="10"
+                        required /></label
+                    ><label
+                      >Power <span>kW</span
+                      ><input
+                        id="power"
+                        type="number"
+                        min="0.1"
+                        max="100"
+                        step="0.1"
+                        value="5"
+                        required
+                    /></label>
+                  </div>
+                  <div class="three">
+                    <label
+                      >Now <span>%</span
+                      ><input
+                        id="initial"
+                        type="number"
+                        min="0"
+                        max="100"
+                        value="50"
+                        required /></label
+                    ><label
+                      >Reserve <span>%</span
+                      ><input
+                        id="reserve"
+                        type="number"
+                        min="0"
+                        max="100"
+                        value="20"
+                        required /></label
+                    ><label
+                      >End target <span>%</span
+                      ><input
+                        id="target"
+                        type="number"
+                        min="0"
+                        max="100"
+                        value="50"
+                        required
+                    /></label>
+                  </div>
+                  <label class="check"
+                    ><input id="grid-charge" type="checkbox" checked /> Allow
+                    charging from the grid</label
+                  >
+                  <details>
+                    <summary>Battery efficiency & lifetime</summary>
+                    <div class="two">
+                      <label
+                        >One-way efficiency<input
+                          id="efficiency"
+                          type="number"
+                          min="0.5"
+                          max="1"
+                          step="0.01"
+                          value="0.95"
+                          required /></label
+                      ><label
+                        >Wear <span>€/kWh throughput</span
+                        ><input
+                          id="wear"
+                          type="number"
+                          min="0"
+                          max="2"
+                          step="0.01"
+                          value="0.03"
+                          required
+                      /></label>
+                    </div>
+                    <div class="two">
+                      <label
+                        >Maximum charge <span>%</span
+                        ><input
+                          id="maximum"
+                          type="number"
+                          min="1"
+                          max="100"
+                          value="95"
+                          required /></label
+                      ><label
+                        >Daily charge cycles<input
+                          id="cycles"
+                          type="number"
+                          min="0.1"
+                          max="10"
+                          step="0.1"
+                          value="1.5"
+                          required
+                      /></label>
+                    </div>
+                  </details>
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend>
+                  <label class="toggle"
+                    ><input id="solar-enabled" type="checkbox" checked />
+                    Rooftop solar</label
+                  >
+                </legend>
+                <div class="two" id="solar-fields">
+                  <label
+                    >Installation <span>kWp</span
+                    ><input
+                      id="solar"
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="0.1"
+                      value="5"
+                      required /></label
+                  ><label
+                    >Export limit <span>kW</span
+                    ><input
+                      id="export-limit"
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="0.1"
+                      value="5"
+                      required
+                  /></label>
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend>
+                  <label class="toggle"
+                    ><input id="ev-enabled" type="checkbox" checked /> Electric
+                    car</label
+                  >
+                </legend>
+                <div id="ev-fields">
+                  <div class="two">
+                    <label
+                      >Energy to add <span>kWh</span
+                      ><input
+                        id="ev-energy"
+                        type="number"
+                        min="0"
+                        max="200"
+                        step="0.1"
+                        value="12"
+                        required /></label
+                    ><label
+                      >Charger <span>kW</span
+                      ><input
+                        id="ev-power"
+                        type="number"
+                        min="0.1"
+                        max="43"
+                        step="0.1"
+                        value="7.4"
+                        required
+                    /></label>
+                  </div>
+                  <div class="two">
+                    <label>Plugged in from<select id="arrival"></select></label
+                    ><label>Ready by<select id="departure"></select></label>
+                  </div>
+                  <p class="hint">
+                    Availability is within this planning day. Energy is measured
+                    at the car battery.
+                  </p>
+                  <details>
+                    <summary>Charging limits</summary>
+                    <div class="two">
+                      <label
+                        >Minimum power <span>kW</span
+                        ><input
+                          id="ev-min"
+                          type="number"
+                          min="0"
+                          max="43"
+                          step="0.1"
+                          value="1.4"
+                          required /></label
+                      ><label
+                        >Efficiency<input
+                          id="ev-efficiency"
+                          type="number"
+                          min="0.5"
+                          max="1"
+                          step="0.01"
+                          value="0.9"
+                          required
+                      /></label>
+                    </div>
+                  </details>
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend>Your electricity contract</legend>
+                <label
+                  >Contract type<select id="tariff">
+                    <option value="dynamic">Dynamic · interval prices</option>
+                    <option value="fixed">Fixed · same price all day</option>
+                  </select></label
+                >
+                <div class="two">
+                  <label
+                    ><span id="import-label">All-in adder</span>
+                    <span>€/kWh</span
+                    ><input
+                      id="import-price"
+                      type="number"
+                      min="-1"
+                      max="5"
+                      step="0.001"
+                      value="0.15"
+                      required /></label
+                  ><label
+                    >Export payment <span>€/kWh</span
+                    ><input
+                      id="export-price"
+                      type="number"
+                      min="-2"
+                      max="5"
+                      step="0.001"
+                      value="0.05"
+                      required
+                  /></label>
+                </div>
+                <p class="hint">
+                  Sample rates, not a supplier quote. Include applicable taxes
+                  and per-kWh network costs.
+                </p>
+                <details>
+                  <summary>Monthly peak cost</summary>
+                  <div class="two">
+                    <label
+                      >Peak already reached <span>kW</span
+                      ><input
+                        id="prior-peak"
+                        type="number"
+                        min="0"
+                        max="100"
+                        step="0.1"
+                        value="2.5"
+                        required /></label
+                    ><label
+                      >Incremental cost <span>€/kW</span
+                      ><input
+                        id="peak-rate"
+                        type="number"
+                        min="0"
+                        max="100"
+                        step="0.01"
+                        value="0"
+                        required
+                    /></label>
+                  </div>
+                  <p class="hint">
+                    Enter the marginal coefficient for your contract and region.
+                    Zero excludes peak charges; this is not a full network bill
+                    calculator.
+                  </p>
+                </details>
+              </fieldset>
+              <div class="form-actions">
+                <button class="primary" id="plan-button" type="submit">
+                  Create my energy plan <span>→</span>
+                </button>
+                <p>
+                  Your settings stay in this browser. No devices are controlled.
+                </p>
+              </div>
+            </form>
+          </section>
+          <div class="results-column">
+            <div id="error" class="error" role="alert" hidden></div>
+            <div id="status" role="status" aria-live="polite"></div>
+            <section class="hero card">
+              <div class="hero-top">
+                <span class="pill">A LITTLE PLANNING. A BETTER DAY.</span
+                ><span class="sun-mark">☀</span>
+              </div>
+              <h2>Make room for<br />the good energy.</h2>
+              <p id="hero-copy">
+                Find the right moments to power your home, store your solar and
+                charge your car.
+              </p>
+              <div class="home-flow">
+                <div><span>☀</span>Solar</div>
+                <b>→</b>
+                <div><span>⌂</span>Your home</div>
+                <b>⇄</b>
+                <div><span>▤</span>Battery</div>
+                <b>→</b>
+                <div><span>ϟ</span>Your car</div>
+              </div>
+            </section>
+            <div id="plan-results" hidden>
+              <div class="result-title">
+                <h2>Your day, in balance</h2>
+                <span id="data-badge" class="badge">Sample plan</span>
+              </div>
+              <div class="kpis">
+                <article class="card">
+                  <p>Modeled total cost</p>
+                  <strong id="cost">—</strong
+                  ><small>Energy + wear + incremental peak</small>
+                </article>
+                <article class="card">
+                  <p>Cost difference</p>
+                  <strong id="saving">—</strong
+                  ><small>Versus price-unaware reference</small>
+                </article>
+                <article class="card">
+                  <p>Highest grid draw</p>
+                  <strong id="peak">—</strong
+                  ><small>Quarter-hour average</small>
+                </article>
+              </div>
+              <section class="card chart-card">
+                <div class="section-heading">
+                  <div>
+                    <p class="eyebrow">THE NEXT 24 HOURS</p>
+                    <h2 id="chart-title">Your energy schedule</h2>
+                  </div>
+                  <a id="csv-link" class="text-button" href="#">Export CSV ↓</a>
+                </div>
+                <div class="legend">
+                  <span class="solar-key">Solar</span
+                  ><span class="load-key">Home</span
+                  ><span class="battery-key">Battery charge</span
+                  ><span class="ev-key">EV charging</span>
+                </div>
+                <canvas
+                  id="schedule-chart"
+                  height="260"
+                  role="img"
+                  aria-label="Quarter-hour solar, home load, battery charging and EV charging. Exact values are in the schedule table below."
+                ></canvas>
+                <p class="hint">
+                  Power in kW · local Brussels time · battery discharge appears
+                  in the table.
+                </p>
+              </section>
+              <section class="card insights">
+                <div class="section-heading">
+                  <h2>The plan at a glance</h2>
+                  <span class="step">02</span>
+                </div>
+                <div id="insight-items"></div>
+              </section>
+              <section class="card schedule-table">
+                <details>
+                  <summary>
+                    Explore every quarter hour <span id="slot-count"></span>
+                  </summary>
+                  <div class="table-scroll">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Time</th>
+                          <th>Buy €/kWh</th>
+                          <th>Import kW</th>
+                          <th>Export kW</th>
+                          <th>Charge kW</th>
+                          <th>Discharge kW</th>
+                          <th>EV kW</th>
+                          <th>Battery kWh</th>
+                        </tr>
+                      </thead>
+                      <tbody id="schedule-body"></tbody>
+                    </table>
+                  </div>
+                </details>
+              </section>
+              <section class="card provenance">
+                <h2>Transparent by design</h2>
+                <ul id="notes"></ul>
+                <p id="plan-id"></p>
+                <a id="inputs-link" href="#">View reproducible inputs ↗</a>
+              </section>
+            </div>
+            <section class="card method" id="method">
+              <p class="eyebrow">A PLAN YOU CAN UNDERSTAND</p>
+              <h2>Your priorities come first.</h2>
+              <div class="method-grid">
+                <div>
+                  <span>01</span>
+                  <h3>Tell us about home</h3>
+                  <p>
+                    Your equipment, electricity contract and the energy you
+                    need.
+                  </p>
+                </div>
+                <div>
+                  <span>02</span>
+                  <h3>Find the right moments</h3>
+                  <p>
+                    Balance quarter-hour costs with solar, battery limits and
+                    your departure time.
+                  </p>
+                </div>
+                <div>
+                  <span>03</span>
+                  <h3>See the whole picture</h3>
+                  <p>
+                    Review the schedule, its assumptions and the comparison.
+                    You're in control.
+                  </p>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+        <footer>
+          elecmarket. <span>Thoughtful energy, closer to home.</span
+          ><span>Belgium first. Built for Europe.</span>
+        </footer>
+      </main>
+    </div>
+  </body>
+</html>

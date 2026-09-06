@@ -1,0 +1,115 @@
+from __future__ import annotations
+
+from datetime import date as Date, datetime, timedelta, timezone
+from typing import Literal, Optional
+from zoneinfo import ZoneInfo
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+
+class Model(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
+
+class Battery(Model):
+    model: str = Field(default="Custom battery", max_length=100)
+    enabled: bool = True
+    capacity_kwh: float = Field(default=10, gt=0, le=200)
+    power_kw: float = Field(default=5, gt=0, le=100)
+    efficiency: float = Field(default=0.95, gt=0, le=1, description="One-way AC efficiency")
+    initial_pct: float = Field(default=50, ge=0, le=100)
+    reserve_pct: float = Field(default=20, ge=0, le=100)
+    maximum_pct: float = Field(default=95, gt=0, le=100)
+    target_pct: float = Field(default=50, ge=0, le=100)
+    degradation_eur_kwh: float = Field(default=0.03, ge=0, le=2)
+    max_charge_cycles: float = Field(default=1.5, gt=0, le=10)
+    allow_grid_charge: bool = True
+
+    @model_validator(mode="after")
+    def envelope(self):
+        if self.enabled and not (self.reserve_pct <= self.initial_pct <= self.maximum_pct and
+                                 self.reserve_pct <= self.target_pct <= self.maximum_pct):
+            raise ValueError("Battery initial and target charge must be inside the reserve/maximum window")
+        return self
+
+
+class EV(Model):
+    enabled: bool = True
+    required_kwh: float = Field(default=12, ge=0, le=200, description="Energy added to EV battery")
+    charger_kw: float = Field(default=7.4, gt=0, le=43)
+    minimum_kw: float = Field(default=1.4, ge=0, le=43)
+    efficiency: float = Field(default=0.9, gt=0, le=1)
+    arrival_hour: int = Field(default=0, ge=0, le=23)
+    departure_hour: int = Field(default=7, ge=1, le=24)
+
+    @model_validator(mode="after")
+    def window(self):
+        if self.arrival_hour >= self.departure_hour:
+            raise ValueError("Use an EV availability window within the selected day; arrival must precede departure")
+        if self.minimum_kw > self.charger_kw:
+            raise ValueError("EV minimum charging power exceeds charger maximum")
+        return self
+
+
+class Tariff(Model):
+    kind: Literal["dynamic", "fixed"] = "dynamic"
+    fixed_import_eur_kwh: float = Field(default=0.30, ge=-2, le=5)
+    dynamic_adder_eur_kwh: float = Field(default=0.15, ge=-1, le=5)
+    export_eur_kwh: float = Field(default=0.05, ge=-2, le=5)
+    prior_month_peak_kw: float = Field(default=2.5, ge=0, le=100)
+    incremental_peak_eur_kw: float = Field(default=0, ge=0, le=100,
+        description="User-supplied marginal monthly peak coefficient; not an official tariff")
+
+
+class Household(Model):
+    country: Literal["BE"] = "BE"
+    region: Literal["flanders", "wallonia", "brussels"] = "flanders"
+    date: Date = Field(default_factory=Date.today)
+    goal: Literal["cost", "solar", "peak"] = "cost"
+    daily_load_kwh: float = Field(default=12, gt=0, le=300)
+    solar_kwp: float = Field(default=5, ge=0, le=100)
+    grid_import_kw: float = Field(default=9.2, gt=0, le=100)
+    grid_export_kw: float = Field(default=5, ge=0, le=100)
+    battery: Battery = Field(default_factory=Battery)
+    ev: EV = Field(default_factory=EV)
+    tariff: Tariff = Field(default_factory=Tariff)
+
+
+class Interval(Model):
+    start: datetime
+    load_kw: float = Field(ge=0, le=300)
+    solar_kw: float = Field(ge=0, le=300)
+    import_eur_kwh: float = Field(ge=-2, le=5)
+    export_eur_kwh: float = Field(ge=-2, le=5)
+
+
+class PlanRequest(Model):
+    household: Household = Field(default_factory=Household)
+    intervals: Optional[list[Interval]] = None
+    source_name: str = Field(default="", max_length=200)
+    issued_at: Optional[datetime] = None
+
+    @model_validator(mode="after")
+    def validate_data(self):
+        if self.intervals is None:
+            return self
+        if not self.source_name.strip() or self.issued_at is None or self.issued_at.utcoffset() is None:
+            raise ValueError("Imported data requires a source_name and timezone-aware issued_at")
+        expected = day_starts(self.household.date)
+        starts = [i.start for i in self.intervals]
+        if len(starts) != len(expected) or any(t.utcoffset() is None for t in starts):
+            raise ValueError("Provide a complete local day of timezone-aware quarter-hour intervals (92, 96 or 100)")
+        if any(a.astimezone(timezone.utc) != b for a, b in zip(starts, expected)):
+            raise ValueError("Intervals must exactly cover the selected Brussels local day in chronological order")
+        if self.issued_at > starts[0]:
+            raise ValueError("Forecast issued_at must be no later than the planning horizon start")
+        if not self.household.solar_kwp and any(i.solar_kw > 0 for i in self.intervals):
+            raise ValueError("Solar data is nonzero but the household has no solar installation")
+        return self
+
+
+def day_starts(day: Date) -> list[datetime]:
+    zone = ZoneInfo("Europe/Brussels")
+    first = datetime.combine(day, datetime.min.time(), zone).astimezone(timezone.utc)
+    end = datetime.combine(day + timedelta(days=1), datetime.min.time(), zone).astimezone(timezone.utc)
+    return [first + timedelta(minutes=15 * i) for i in range(int((end-first).total_seconds()/900))]
