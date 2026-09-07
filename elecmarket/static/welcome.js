@@ -1,240 +1,205 @@
 "use strict";
 (() => {
   const $ = (id) => document.getElementById(id);
-  const canvas = $("globe"),
-    ctx = canvas.getContext("2d");
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let world = [],
     regions = [],
     directory,
-    stage = 0,
     selectedRegion = "flanders";
-  let camera = { lon: 10, lat: 30, zoom: 1 },
-    target = { ...camera },
-    frame = 0,
-    hitAreas = [],
-    width = 0,
-    height = 0;
-  const regionIds = { VLG: "flanders", WAL: "wallonia", BRU: "brussels" };
-  const radians = Math.PI / 180;
-  function project([lon, lat]) {
-    const a = (lon - camera.lon) * radians,
-      b = lat * radians,
-      tilt = camera.lat * radians;
-    const x = Math.cos(b) * Math.sin(a),
-      y =
-        Math.sin(b) * Math.cos(tilt) -
-        Math.cos(b) * Math.cos(a) * Math.sin(tilt);
-    const z =
-      Math.sin(b) * Math.sin(tilt) + Math.cos(b) * Math.cos(a) * Math.cos(tilt);
-    // Orthographic projection of actual 3D sphere coordinates. Back hemisphere stays visible as a faint wireframe.
-    const radius = Math.min(width, height) * 0.43 * camera.zoom;
-    return [width / 2 + x * radius, height / 2 - y * radius, z];
-  }
-  function line(points, color, back = false) {
-    ctx.beginPath();
-    let pen = false;
-    for (const point of points) {
-      const [x, y, z] = project(point);
-      if (z >= 0 !== !back) {
-        pen = false;
-        continue;
-      }
-      if (pen) ctx.lineTo(x, y);
-      else ctx.moveTo(x, y);
-      pen = true;
+  const map = window.createEuropeMap(chooseRegion);
+  const go = (stage) => map.go(stage);
+  const resize = () => map.resize();
+  let activeCard = null,
+    prefillValidity = "",
+    quickVersion = 0;
+  function clearPrefill() {
+    if (activeCard) {
+      $("buy-rate").value = "";
+      $("buy-multiplier").value = "1";
+      $("sell-rate").value = "0";
+      $("sell-kind").value = "fixed";
+      $("sell-multiplier").value = "1";
+      $("sell-adder").value = "0";
     }
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 0.7;
-    ctx.stroke();
+    activeCard = null;
+    prefillValidity = "";
+    $("verified-prefill").hidden = true;
+    $("grid-operator").required = false;
   }
-  function geometry(feature, color, fill, action) {
-    const polygons =
-      feature.geometry.type === "Polygon"
-        ? [feature.geometry.coordinates]
-        : feature.geometry.coordinates;
-    for (const polygon of polygons) {
-      const path = new Path2D();
-      let visible = true;
-      for (const ring of polygon) {
-        ring.forEach((p, i) => {
-          const [x, y, z] = project(p);
-          visible &&= z > 0;
-          if (i) path.lineTo(x, y);
-          else path.moveTo(x, y);
-        });
-        path.closePath();
-      }
-      if (fill && visible) {
-        ctx.fillStyle = fill;
-        ctx.fill(path, "evenodd");
-      }
-      for (const ring of polygon) {
-        line(ring, color);
-        if (stage === 0) line(ring, "#58776530", true);
-      }
-      if (visible && action) hitAreas.push({ path, action });
-    }
-  }
-  function marker(label, point, action, small = false) {
-    const [x, y, z] = project(point);
-    if (z < 0 || x < 0 || x > width || y < 0 || y > height) return;
-    ctx.font = `${small ? 11 : 13}px Segoe UI`;
-    const w = ctx.measureText(label).width + 28;
-    const path = new Path2D();
-    path.roundRect(x - w / 2, y - 15, w, 30, 5);
-    ctx.fillStyle = "#102e25";
-    ctx.fill(path);
-    ctx.strokeStyle = "#b3ef84";
-    ctx.lineWidth = 1;
-    ctx.stroke(path);
-    ctx.fillStyle = "#d6f4ba";
-    ctx.textAlign = "center";
-    ctx.fillText(label, x, y + 4);
-    hitAreas.push({ path, action });
-  }
-  function draw() {
-    if (!ctx) return;
-    ctx.clearRect(0, 0, width, height);
-    hitAreas = [];
-    if (stage < 2) {
-      for (let lon = -180; lon < 180; lon += 15) {
-        const p = [];
-        for (let lat = -90; lat <= 90; lat += 3) p.push([lon, lat]);
-        line(p, "#547b6140");
-        line(p, "#36543f22", true);
-      }
-      for (let lat = -75; lat <= 75; lat += 15) {
-        const p = [];
-        for (let lon = -180; lon <= 180; lon += 3) p.push([lon, lat]);
-        line(p, "#547b6140");
-        line(p, "#36543f22", true);
-      }
-    }
-    for (const f of world) {
-      const be = f.properties.name === "Belgium";
-      if (stage === 2 && be) continue;
-      geometry(
-        f,
-        be ? "#b3ef84" : "#648b7399",
-        be ? "#97e97b66" : null,
-        stage === 0 && f.properties.continent === "Europe"
-          ? () => go(1)
-          : stage === 1 && be
-            ? () => go(2)
-            : null,
-      );
-    }
-    if (stage === 2) {
-      for (const f of regions) {
-        geometry(f, "#bbef94", "#4f91534d", () =>
-          chooseRegion(regionIds[f.properties.shapeISO]),
-        );
-      }
-      marker("Flanders", [4.35, 51.08], () => chooseRegion("flanders"), true);
-      marker("Wallonia", [5.05, 50.15], () => chooseRegion("wallonia"), true);
-      marker("Brussels", [4.36, 50.84], () => chooseRegion("brussels"), true);
-    } else if (stage === 1) marker("Belgium ↗", [4.5, 50.8], () => go(2));
-    else marker("Europe ↗", [17, 50], () => go(1));
-  }
-  function animate() {
-    frame = 0;
-    let moving = false;
-    for (const k of Object.keys(camera)) {
-      const delta = target[k] - camera[k];
-      if (Math.abs(delta) > 0.002) {
-        camera[k] += delta * 0.11;
-        moving = true;
-      } else camera[k] = target[k];
-    }
-    draw();
-    if (moving) frame = requestAnimationFrame(animate);
-  }
-  function resize() {
-    const rect = canvas.getBoundingClientRect();
-    width = rect.width;
-    height = rect.height;
-    const dpr = Math.min(devicePixelRatio || 1, 2);
-    canvas.width = width * dpr;
-    canvas.height = height * dpr;
-    if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    draw();
-  }
-  function button(text, action, primary = false) {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.textContent = text;
-    if (primary) b.className = "primary";
-    b.addEventListener("click", action);
-    return b;
-  }
-  function go(next) {
-    stage = next;
-    $("map-status").textContent = "";
-    target =
-      next === 0
-        ? { lon: 10, lat: 30, zoom: 1 }
-        : next === 1
-          ? { lon: 12, lat: 51, zoom: 2.7 }
-          : { lon: 4.65, lat: 50.55, zoom: 28 };
-    $("location-title").textContent =
-      next === 0
-        ? "Good energy. Starts with you."
-        : next === 1
-          ? "Europe. Let’s start here."
-          : "Belgium. Closer to home.";
-    $("location-copy").textContent =
-      next === 0
-        ? "Choose a continent to explore our coverage."
-        : next === 1
-          ? "Belgian day-ahead prices are connected. Select Belgium to build your own energy plan."
-          : "Choose your region for the relevant suppliers and contract information. Belgium shares one wholesale bidding zone.";
-    $("map-options").replaceChildren(
-      ...(next === 0
-        ? [button("Explore Europe ↗", () => go(1), true)]
-        : next === 1
-          ? [button("Belgium · connected ↗", () => go(2), true)]
-          : ["flanders", "wallonia", "brussels"].map((id) =>
-              button(directory?.regions[id].label || id, () =>
-                chooseRegion(id),
-              ),
-            )),
+  function updatePrefill() {
+    const previous = $("grid-operator").value;
+    clearPrefill();
+    const card = directory?.tariff_cards?.find(
+      (c) =>
+        c.supplier === $("supplier").value &&
+        c.plan === $("contract-plan").value &&
+        c.region === selectedRegion &&
+        c.contract_month === $("contract-month").value,
     );
-    $("breadcrumbs").replaceChildren(
-      ...(next > 0 ? [button("World", () => go(0))] : []),
-      ...(next > 1 ? [button("/ Europe", () => go(1))] : []),
+    if (!card) return;
+    const today = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Europe/Brussels",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date());
+    if (today > card.valid_until) {
+      $("contract-note").textContent =
+        "This tariff card's network/tax snapshot has expired. Enter current contract charges manually.";
+      return;
+    }
+    $("verified-prefill").hidden = false;
+    $("grid-operator").replaceChildren(
+      new Option("Choose from your bill", ""),
+      ...card.grid_operators.map((g) => new Option(g.name, g.name)),
     );
-    $("map-scale").textContent =
-      next === 0
-        ? "WORLD / EUROPE"
-        : next === 1
-          ? "EUROPE / BELGIUM"
-          : "BELGIUM / THREE REGIONS";
-    if (reduced) {
-      camera = { ...target };
-      draw();
-    } else if (!frame) frame = requestAnimationFrame(animate);
-    $("location-title").focus({ preventScroll: true });
+    $("grid-operator").value = previous;
+    $("grid-operator").required = true;
+    const grid = card.grid_operators.find((g) => g.name === previous);
+    if (!grid) {
+      $("prefill-summary").textContent =
+        "We can fill the buying and export formulas after you select your grid operator.";
+      return;
+    }
+    activeCard = card;
+    $("buy-kind").value = "dynamic";
+    $("buy-interval").value = "60";
+    $("sell-interval").value = "60";
+    prefillValidity = card.valid_until;
+    $("buy-multiplier").value = Number(card.import_multiplier.toFixed(8));
+    $("buy-rate").value = (
+      card.energy_adder_eur_kwh +
+      card.green_eur_kwh +
+      card.cogeneration_eur_kwh +
+      card.excise_eur_kwh +
+      grid.import_eur_kwh
+    ).toFixed(8);
+    $("sell-kind").value = "dynamic";
+    $("sell-multiplier").value = card.export_multiplier;
+    $("sell-adder").value = card.export_adder_eur_kwh;
+    $("plan-source").href = card.source;
+    $("plan-source").hidden = false;
+    $("prefill-summary").textContent =
+      `Filled from the September card: hourly buying/export formulas, applicable VAT, green-energy charges, excise and ${grid.name} normal import charge. Annual supplier fee EUR 75, fixed charges and capacity billing are excluded from the daily estimate. Review the details below.`;
+    for (const id of [
+      "buy-rate",
+      "buy-multiplier",
+      "sell-adder",
+      "sell-multiplier",
+    ])
+      $(id).step = "any";
+    $("rates-confirmed").checked = false;
+    kindChanged();
   }
-  canvas.addEventListener("click", (e) => {
-    const r = canvas.getBoundingClientRect();
-    const hit = [...hitAreas]
-      .reverse()
-      .find((h) =>
-        ctx.isPointInPath(
-          h.path,
-          (e.clientX - r.left) * (canvas.width / width),
-          (e.clientY - r.top) * (canvas.height / height),
-          "evenodd",
-        ),
-      );
-    if (hit) hit.action();
-    else
-      $("map-status").textContent =
-        "Only Belgium is connected so far. Use the location buttons to continue.";
+  $("contract-month").addEventListener("change", updatePrefill);
+  $("grid-operator").addEventListener("change", updatePrefill);
+  for (const id of [
+    "buy-rate",
+    "buy-multiplier",
+    "sell-adder",
+    "sell-multiplier",
+    "sell-kind",
+    "buy-kind",
+    "buy-interval",
+    "sell-interval",
+  ])
+    $(id).addEventListener("change", () => {
+      if (activeCard) {
+        activeCard = null;
+        if (id === "buy-rate") prefillValidity = "";
+        $("grid-operator").required = false;
+        $("prefill-summary").textContent =
+          "You edited the prefilled formula. These values will be saved as your own contract inputs.";
+      }
+    });
+  $("personalize").addEventListener("click", () => {
+    $("personal-setup").hidden = false;
+    $("personal-setup").scrollIntoView({
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
+    });
   });
-  $("europe-button").addEventListener("click", () => go(1));
-  new ResizeObserver(resize).observe(canvas);
+  const todayDate = new Date();
+  for (let offset = 0; offset < 2; offset++) {
+    const d = new Date(todayDate);
+    d.setDate(d.getDate() + offset);
+    const value = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Europe/Brussels",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(d);
+    $("quick-day").add(new Option(offset ? "Tomorrow" : "Today", value));
+  }
+  $("quick-day").selectedIndex = 1;
+  $("quick-day").addEventListener("change", loadQuickPrices);
+  $("quick-refresh").addEventListener("click", loadQuickPrices);
+  async function loadQuickPrices() {
+    const version = ++quickVersion;
+    $("quick-status").textContent = "Checking published prices...";
+    $("quick-window").textContent = "";
+    $("quick-bars").hidden = true;
+    $("quick-readout").textContent = "";
+    $("quick-refresh").disabled = true;
+    try {
+      const response = await fetch(
+        `/api/prices?date=${encodeURIComponent($("quick-day").value)}`,
+      );
+      if (!response.ok)
+        throw Error("Could not load the price feed. Please retry.");
+      const data = await response.json();
+      if (version !== quickVersion) return;
+      $("quick-status").textContent = data.message;
+      if (data.status !== "available") return;
+      const hours = [];
+      for (let i = 0; i < data.intervals.length; i += 4) {
+        const points = data.intervals.slice(i, i + 4);
+        if (points.length !== 4 || points.some((p) => p.price_eur_mwh === null))
+          throw Error("The price day contains an incomplete hour.");
+        hours.push({
+          start: points[0].start,
+          price: points.reduce((a, p) => a + p.price_eur_mwh, 0) / 4000,
+        });
+      }
+      const best = hours.reduce((a, b) => (a.price <= b.price ? a : b));
+      const time = (s) =>
+        new Date(s).toLocaleTimeString("en-GB", {
+          timeZone: "Europe/Brussels",
+          hour: "2-digit",
+          minute: "2-digit",
+          timeZoneName: "shortOffset",
+        });
+      $("quick-window").textContent =
+        `Lowest hourly average: ${time(best.start)} · ${best.price.toFixed(3)} EUR/kWh wholesale`;
+      const lo = Math.min(...hours.map((h) => h.price)),
+        hi = Math.max(...hours.map((h) => h.price));
+      $("quick-bars").replaceChildren(
+        ...hours.map((h) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          if (h.price === lo) b.className = "cheap";
+          const label = `${time(h.start)}: ${h.price.toFixed(4)} EUR/kWh wholesale`;
+          b.setAttribute("aria-label", label);
+          b.title = label;
+          const space = document.createElement("span");
+          space.style.height = `${hi === lo ? 40 : 15 + (65 * (hi - h.price)) / (hi - lo)}%`;
+          b.append(space);
+          for (const event of ["pointerenter", "focus", "click"])
+            b.addEventListener(event, () => {
+              $("quick-readout").textContent = label;
+            });
+          return b;
+        }),
+      );
+      $("quick-bars").hidden = false;
+      $("quick-readout").textContent =
+        "Hover or tap an hour to inspect its price. Bar heights show relative prices, not consumption.";
+    } catch (e) {
+      if (version === quickVersion) $("quick-status").textContent = e.message;
+    } finally {
+      if (version === quickVersion) $("quick-refresh").disabled = false;
+    }
+  }
   function chooseRegion(id) {
     if (!directory) {
       $("map-status").textContent =
@@ -242,6 +207,9 @@
       return;
     }
     selectedRegion = id;
+    $("quick-market").hidden = false;
+    $("personal-setup").hidden = true;
+    loadQuickPrices();
     $("explore").hidden = true;
     $("setup").hidden = false;
     const data = directory.regions[id];
@@ -256,6 +224,7 @@
     $("comparison-source").href = data.comparison;
     $("directory-scope").textContent = data.scope;
     updatePlans();
+    restoreSavedSetup();
     $("setup-title").focus();
     window.scrollTo(0, 0);
   }
@@ -265,9 +234,86 @@
     go(2);
     resize();
   });
+  function restoreSavedSetup() {
+    try {
+      const saved = JSON.parse(
+        localStorage.getItem("elecmarket-home-v1") || "null",
+      );
+      if (!saved) return;
+      for (const [target, key] of [
+        ["has-solar", "solar-enabled"],
+        ["has-battery", "battery-enabled"],
+        ["has-ev", "ev-enabled"],
+      ])
+        if (typeof saved[key] === "boolean") $(target).checked = saved[key];
+      if (saved.goal) $("priority").value = saved.goal;
+      if (saved.region !== selectedRegion) return;
+      if (
+        ![...$("supplier").options].some(
+          (o) => o.value === saved["contract-supplier"],
+        )
+      )
+        return;
+      $("supplier").value = saved["contract-supplier"];
+      updatePlans();
+      $("contract-plan").value = [...$("contract-plan").options].some(
+        (o) => o.value === saved["contract-plan-name"],
+      )
+        ? saved["contract-plan-name"]
+        : "custom";
+      $("contract-plan").dispatchEvent(new Event("change"));
+      const mapping = {
+        "contract-name": "contract-plan-name",
+        "contract-month": "contract-start",
+        "buy-rate": "import-price",
+        "buy-multiplier": "import-multiplier",
+        "buy-interval": "import-interval",
+        "sell-kind": "export-kind",
+        "sell-rate": "export-price",
+        "sell-multiplier": "export-multiplier",
+        "sell-adder": "export-adder",
+        "sell-interval": "export-interval",
+      };
+      for (const [target, key] of Object.entries(mapping))
+        if (saved[key] !== undefined) $(target).value = saved[key];
+      $("buy-kind").value = saved.tariff || "dynamic";
+      if (
+        saved["rate-source"]?.startsWith("luminus-dynamic-flanders-2026-09")
+      ) {
+        updatePrefill();
+        $("grid-operator").value = saved["rate-source"].split(" / ")[1];
+        updatePrefill();
+      }
+      prefillValidity = saved["rate-valid-until"] || prefillValidity;
+      kindChanged();
+      $("rates-confirmed").checked = false;
+    } catch {
+      /* A fresh setup still works if browser storage is unavailable. */
+    }
+  }
+  document.querySelectorAll(".steps > span").forEach((span, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "quiet";
+    button.textContent = span.textContent;
+    button.addEventListener("click", () => {
+      const section = $("onboarding").querySelectorAll("fieldset")[index];
+      if (section) {
+        section.scrollIntoView({
+          behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+            ? "auto"
+            : "smooth",
+        });
+        section.querySelector("input,select")?.focus({ preventScroll: true });
+      }
+    });
+    span.replaceWith(button);
+  });
   function updatePlans() {
     const templates = directory.templates.filter(
-      (t) => t.supplier === $("supplier").value,
+      (t) =>
+        t.supplier === $("supplier").value &&
+        (!t.regions || t.regions.includes(selectedRegion)),
     );
     $("contract-plan").replaceChildren(
       new Option("Choose your plan", ""),
@@ -281,6 +327,7 @@
     $("contract-note").textContent =
       "Exact rates depend on your contract version. Choosing a supplier does not fill in prices.";
     $("rates-confirmed").checked = false;
+    clearPrefill();
   }
   $("supplier").addEventListener("change", updatePlans);
   $("contract-plan").addEventListener("change", () => {
@@ -303,6 +350,7 @@
     }
     kindChanged();
     $("rates-confirmed").checked = false;
+    updatePrefill();
   });
   function kindChanged() {
     const kind = $("buy-kind").value;
@@ -358,6 +406,10 @@
       "contract-supplier": $("supplier").value,
       "contract-plan-name": $("contract-name").value,
       "contract-start": $("contract-month").value,
+      "rate-valid-until": prefillValidity,
+      "rate-source": activeCard
+        ? `${activeCard.id} / ${$("grid-operator").value} / SHA256 ${activeCard.sha256}`
+        : "User-supplied contract",
       "battery-enabled": $("has-battery").checked,
       "solar-enabled": $("has-solar").checked,
       "ev-enabled": $("has-ev").checked,
@@ -378,7 +430,7 @@
     }
   });
   Promise.allSettled([
-    fetch("/static/world.json").then((r) => {
+    fetch("/static/europe.json").then((r) => {
       if (!r.ok) throw Error();
       return r.json();
     }),
@@ -394,10 +446,11 @@
     if (results[0].status === "fulfilled") world = results[0].value.features;
     if (results[1].status === "fulfilled") regions = results[1].value.features;
     if (results[2].status === "fulfilled") directory = results[2].value;
+    map.setData(world, regions);
     if (results.some((r) => r.status === "rejected"))
-      $("map-status").textContent =
-        "Some location data could not load. Reload to retry; the location buttons remain available.";
-    resize();
+      $("map-status").textContent = directory
+        ? "Map outlines could not load. Use the location list to continue."
+        : "Supplier information could not load. Reload to retry, or open My planner to enter your own setup.";
   });
   // Keep old shared plan links working after introducing the landing page.
   const plan = new URLSearchParams(location.search).get("plan");

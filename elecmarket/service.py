@@ -10,6 +10,9 @@ from .prices import get_prices, apply_published, PriceError
 
 
 def build_plan(request: PlanRequest) -> dict:
+    validity = request.household.tariff.rate_valid_until
+    if validity is not None and request.household.date > validity:
+        raise PriceError("The prefilled tariff charges have expired for this delivery date. Update your contract rates before planning.", 422)
     rows = request.intervals if request.intervals is not None else demonstration(request.household)
     market = None
     source = {"kind":"imported" if request.intervals is not None else "demo",
@@ -37,7 +40,7 @@ def build_plan(request: PlanRequest) -> dict:
     if market:
         inputs["market_prices"] = market
     result.update({"id": str(uuid.uuid4()), "created_at": datetime.now(timezone.utc).isoformat(),
-        "engine_version": "0.2.0", "input_sha256": hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest(),
+        "engine_version": "0.3.0", "input_sha256": hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest(),
         "household": request.household.model_dump(mode="json"),
         "source": source,
         "reference": {"label": "Price-unaware feasible plan", "metrics": reference["metrics"]},

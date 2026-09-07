@@ -32,3 +32,16 @@ Direct versions are in `constraints.txt`. Local runtime: Python 3.9/Windows. CI 
 - Supplier directory assets contain 38 Flemish electricity licence entries, 14 Walloon residential entries and 7 Brussels residential entries; these are not counts of integrated price feeds.
 
 The obsolete sibling AthensBabyyy clone was removed after verifying its exact workspace path and clean state. Product source contains no inherited hackathon data or demo-only model pipelines.
+
+## Europe interaction and tariff prefill, 7 September 2026
+
+- 49 tests passed, including a tariff-card monetary conversion fixture and expired-prefill rejection before network/solver work.
+- Real pointer hover highlighted Belgium yellow; a map click opened the Belgian regions and selecting Flanders opened the no-input price explorer.
+- Real pointer drags reached both longitude caps (-2 and 26 degrees), stayed in Europe and did not trigger a country selection.
+- Mobile 390 x 844: no horizontal overflow, location-list fallback worked, and the home configuration remained hidden until requested.
+- Today's live price explorer displayed 24 hourly averages and the minimum at 13:00 Brussels time. Tomorrow remained explicitly unpublished when not available.
+- Selecting Luminus Dynamic Online / September 2026 / Fluvius Antwerpen filled import/export formulas and transferred the source hash and 2026-09-30 validity to the planner. The confirmation checkbox remained required.
+- Browser application error log was empty during the checked flows.
+
+- Full-precision prefilled contract successfully created live-price plan `6dcb31aa-f05c-4db5-a480-91dd22a4d202` locally, with no browser validation or API errors.
+- Version 0.3.0 wheel built successfully; European map assets were present and the old worldwide asset was absent.

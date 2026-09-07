@@ -60,6 +60,40 @@ def test_location_and_supplier_assets_are_packaged():
         assert len(directory['regions']['wallonia']['suppliers']) == 14
         assert len(directory['regions']['brussels']['suppliers']) == 7
         assert len(client.get('/static/regions.json').json()['features']) == 3
+        countries=client.get('/static/europe.json').json()['features']
+        names={f['properties']['name'] for f in countries}
+        assert {'Belgium','France','Turkey'} <= names
+        assert 'Brazil' not in names
+        assert client.get('/static/europe-map.js').status_code == 200
+
+
+def test_expired_prefill_rejected_before_fetch_or_optimisation(monkeypatch):
+    def forbidden(*args, **kwargs):
+        raise AssertionError("Expired tariff must fail before fetching prices or solving")
+    monkeypatch.setattr(service, 'get_prices', forbidden)
+    monkeypatch.setattr(service, 'optimize', forbidden)
+    request = PlanRequest(price_mode='published', household=Household(date=date(2026,10,1),
+        tariff=Tariff(rate_valid_until=date(2026,9,30))))
+    with pytest.raises(PriceError, match='expired'):
+        service.build_plan(request)
+
+
+def test_luminus_september_card_unit_conversion_and_region():
+    from pathlib import Path
+    catalogue=json.loads((Path(__file__).parents[1]/'elecmarket/static/suppliers.json').read_text(encoding='utf-8'))
+    card=catalogue['tariff_cards'][0]
+    grid=next(g for g in card['grid_operators'] if g['name']=='Fluvius Antwerpen')
+    adder=sum(card[k] for k in ('energy_adder_eur_kwh','green_eur_kwh','cogeneration_eur_kwh','excise_eur_kwh'))+grid['import_eur_kwh']
+    tariff=Tariff(import_multiplier=card['import_multiplier'],dynamic_adder_eur_kwh=adder,
+        export_kind='dynamic',export_multiplier=card['export_multiplier'],export_adder_eur_kwh=card['export_adder_eur_kwh'])
+    # Tariff-card fixture: at EUR 100/MWh, including 6% import VAT and normal Antwerp network rate.
+    buy,sell=retail_prices(tariff,100)
+    assert buy==pytest.approx(.24664046)
+    assert sell==pytest.approx(.089163)
+    assert card['contract_month']=='2026-09'
+    assert card['valid_until']=='2026-09-30'
+    assert len(card['sha256'])==64
+    assert next(t for t in catalogue['templates'] if t['supplier']=='Luminus')['regions']==['flanders']
 
 
 @pytest.fixture

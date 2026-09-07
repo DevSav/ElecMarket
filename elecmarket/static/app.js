@@ -51,6 +51,12 @@ try {
   }
 } catch {}
 function sync() {
+  const validity = $("rate-valid-until").value;
+  $("rate-provenance").textContent = validity
+    ? $("date").value > validity
+      ? `The prefilled charges expired on ${validity}. Update your rates before creating this plan.`
+      : `Dated tariff-card prefill. Network and tax charges are valid through ${validity}; fixed and capacity charges are excluded.`
+    : "Using your own contract inputs.";
   for (const key of ["battery", "solar", "ev"]) {
     const enabled = checked(`${key}-enabled`);
     $(`${key}-fields`).hidden = !enabled;
@@ -100,6 +106,8 @@ function household() {
       departure_hour: number("departure"),
     },
     tariff: {
+      rate_source: $("rate-source").value,
+      rate_valid_until: $("rate-valid-until").value || null,
       supplier: $("contract-supplier").value,
       plan_name: $("contract-plan-name").value,
       contract_month: $("contract-start").value || null,
@@ -120,6 +128,26 @@ function household() {
 }
 form.addEventListener("change", (event) => {
   setupRevision++;
+  if (
+    [
+      "tariff",
+      "import-price",
+      "import-multiplier",
+      "export-kind",
+      "export-price",
+      "export-multiplier",
+      "export-adder",
+      "import-interval",
+      "export-interval",
+      "contract-supplier",
+      "contract-plan-name",
+      "contract-start",
+      "region",
+    ].includes(event.target.id)
+  ) {
+    $("rate-source").value = "User-supplied or manually edited contract";
+    if (event.target.id === "import-price") $("rate-valid-until").value = "";
+  }
   if (event.target.id === "battery-model") {
     const presets = { compact: [5, 2.5], standard: [10, 5], large: [15, 5] };
     const p = presets[event.target.value];

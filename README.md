@@ -20,7 +20,10 @@ On macOS/Linux use `.venv/bin/python`. Run tests with `python -m pytest -q` in t
 
 ## What works
 
-- Interactive hollow globe: Europe → Belgium → Flanders, Wallonia or Brussels, with animated zoom and keyboard alternatives.
+- Light interface matching the planner, interactive price exploration without a contract form, and optional personalised setup.
+- Dated Luminus September 2026 Flemish contract prefill with eight grid operators, provenance and backend expiry enforcement; see [tariff coverage](docs/TARIFF_PREFILLS.md).
+
+- Europe-focused map with capped dragging, zoom/reset, raised yellow country highlights and accessible location selection.
 - Guided household/export setup: regional supplier directory, plan name/version, contract rates, equipment ownership and priorities.
 - Independent hourly or quarter-hour buying/export settlement, including DST, and a lowest-price-hour recommendation.
 

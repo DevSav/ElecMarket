@@ -52,6 +52,8 @@ class EV(Model):
 
 
 class Tariff(Model):
+    rate_source: str = Field(default="User-supplied contract", max_length=500)
+    rate_valid_until: Optional[Date] = None
     supplier: str = Field(default="Custom supplier", max_length=120)
     plan_name: str = Field(default="Custom contract", max_length=120)
     contract_month: Optional[str] = Field(default=None, pattern=r"^20\d{2}-(0[1-9]|1[0-2])$")

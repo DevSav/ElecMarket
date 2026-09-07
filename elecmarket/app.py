@@ -29,7 +29,7 @@ async def lifespan(app):
     yield
 
 
-app = FastAPI(title="ElecMarket", version="0.2.0", lifespan=lifespan)
+app = FastAPI(title="ElecMarket", version="0.3.0", lifespan=lifespan)
 
 
 @app.middleware("http")
@@ -56,7 +56,7 @@ async def headers(request: Request, call_next):
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "version": "0.2.0", "mode": "local-advisory"}
+    return {"status": "ok", "version": "0.3.0", "mode": "local-advisory"}
 
 
 @app.get("/api/prices")

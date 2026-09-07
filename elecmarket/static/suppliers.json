@@ -104,7 +104,63 @@
       "supplier": "Luminus",
       "name": "Dynamic Online",
       "minutes": 60,
-      "source": "https://www.luminus.be/nl/prive/energietarieven/dynamic/"
+      "source": "https://www.luminus.be/nl/prive/energietarieven/dynamic/",
+      "regions": ["flanders"]
+    }
+  ],
+  "tariff_cards": [
+    {
+      "id": "luminus-dynamic-flanders-2026-09",
+      "supplier": "Luminus",
+      "plan": "Dynamic Online",
+      "region": "flanders",
+      "contract_month": "2026-09",
+      "valid_until": "2026-09-30",
+      "checked_at": "2026-09-07",
+      "source": "https://www.luminus.be/api-next/get-pricelist/?documentSlug=dynamic&energyType=electricity&language=nl&tabValue=Flanders",
+      "sha256": "c51fb49b7f1a40416586eece49588db8fb63c6ac4cd21e7cbb614bf3d3bb5a54",
+      "import_multiplier": 1.0801399999999999,
+      "energy_adder_eur_kwh": 0.02076646,
+      "green_eur_kwh": 0.0117,
+      "cogeneration_eur_kwh": 0.0039,
+      "excise_eur_kwh": 0.04876,
+      "export_multiplier": 1.019,
+      "export_adder_eur_kwh": -0.012737,
+      "annual_supplier_fee_eur": 75,
+      "grid_operators": [
+        {
+          "name": "Fluvius Antwerpen",
+          "import_eur_kwh": 0.0535
+        },
+        {
+          "name": "Fluvius Halle-Vilvoorde",
+          "import_eur_kwh": 0.0564
+        },
+        {
+          "name": "Fluvius Imewo",
+          "import_eur_kwh": 0.0554
+        },
+        {
+          "name": "Fluvius Kempen",
+          "import_eur_kwh": 0.0634
+        },
+        {
+          "name": "Fluvius Limburg",
+          "import_eur_kwh": 0.0575
+        },
+        {
+          "name": "Fluvius Midden-Vlaanderen",
+          "import_eur_kwh": 0.0528
+        },
+        {
+          "name": "Fluvius West",
+          "import_eur_kwh": 0.067
+        },
+        {
+          "name": "Fluvius Zenne-Dijle",
+          "import_eur_kwh": 0.0587
+        }
+      ]
     }
   ]
 }

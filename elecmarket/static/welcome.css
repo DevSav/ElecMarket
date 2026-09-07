@@ -1,10 +1,10 @@
 :root {
-  color-scheme: dark;
-  --bg: #071b19;
-  --ink: #eff9ef;
-  --muted: #9eb7aa;
-  --green: #b3ef84;
-  --line: #28423c;
+  color-scheme: light;
+  --bg: #f5f6f2;
+  --ink: #1c302b;
+  --muted: #64756b;
+  --green: #103e36;
+  --line: #dce4d8;
   font-family: Inter, "Segoe UI", sans-serif;
 }
 * {
@@ -115,7 +115,7 @@ h1 em {
 }
 .primary {
   background: var(--green);
-  color: #11291d;
+  color: #ffffff;
   border: 0;
   border-radius: 6px;
   padding: 18px 24px;
@@ -127,20 +127,7 @@ h1 em {
   text-align: left;
 }
 .primary:hover {
-  background: #caff9d;
-}
-.options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 26px;
-}
-.options button:not(.primary) {
-  background: #102f28;
-  border: 1px solid #527852;
-  border-radius: 6px;
-  color: var(--ink);
-  padding: 15px 20px;
+  background: #c7e69a;
 }
 .coverage {
   margin-top: 30px !important;
@@ -163,7 +150,7 @@ h1 em {
   max-height: 75svh;
   position: relative;
   min-height: 400px;
-  background: radial-gradient(ellipse at center, #16382b55, transparent 65%);
+  background: radial-gradient(ellipse at center, #dce8cf66, transparent 65%);
 }
 canvas {
   width: 100%;
@@ -255,11 +242,11 @@ legend {
   align-items: start;
   gap: 12px;
   cursor: pointer;
-  background: #0d2520;
+  background: #ffffff;
 }
 .choice:has(input:checked) {
   border-color: var(--green);
-  background: #173627;
+  background: #edf5df;
 }
 .choice strong {
   font-size: 14px;
@@ -291,13 +278,13 @@ label:not(.choice) {
   gap: 9px;
   font-size: 12px;
   margin: 18px 0;
-  color: #d1e4d4;
+  color: #294137;
 }
 input:not([type="checkbox"]):not([type="radio"]),
 select {
-  background: #102923;
+  background: #ffffff;
   color: var(--ink);
-  border: 1px solid #375047;
+  border: 1px solid #c4d2c5;
   border-radius: 5px;
   min-height: 45px;
   padding: 10px 12px;
@@ -434,5 +421,221 @@ h1:focus {
   }
   .world-stage {
     max-height: 70svh;
+  }
+}
+
+.country-readout {
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+  margin-top: 30px;
+  min-height: 85px;
+}
+.country-readout strong {
+  display: block;
+  font-size: 22px;
+  font-weight: 500;
+}
+.country-readout span {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 8px;
+}
+.map-alternative {
+  border: 0;
+  padding: 0;
+  margin: 12px 0;
+  font-size: 12px;
+}
+.map-alternative select {
+  max-width: 320px;
+}
+.map-controls {
+  position: absolute;
+  right: 24px;
+  top: 24px;
+  display: flex;
+  gap: 8px;
+}
+.map-controls button {
+  width: 38px;
+  height: 38px;
+  border: 1px solid #d1ddcb;
+  border-radius: 50%;
+  background: #ffffffcc;
+  color: #103e36;
+  font-size: 19px;
+  box-shadow: 0 3px 12px #19351c08;
+}
+#globe {
+  touch-action: pan-y;
+  cursor: grab;
+}
+#globe.dragging {
+  cursor: grabbing;
+}
+.choice,
+button,
+summary,
+a {
+  transition:
+    background 0.18s,
+    border-color 0.18s,
+    box-shadow 0.18s,
+    transform 0.18s;
+}
+.choice:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px #1837220c;
+  border-color: #8eab87;
+}
+.primary:hover {
+  color: #173627;
+  transform: translateY(-2px);
+}
+.map-controls button:hover {
+  background: #ffe44b;
+  transform: translateY(-2px);
+}
+.coverage i {
+  background: #8cbd7e;
+  box-shadow: none;
+}
+.world-stage {
+  background: radial-gradient(ellipse at center, #e4eddb99, transparent 70%);
+}
+.steps {
+  position: sticky;
+  top: 25px;
+  align-self: start;
+}
+.callout {
+  background: #edf5df;
+}
+.quick-market {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 30px;
+  margin-bottom: 30px;
+}
+.quick-market h2 {
+  font-size: 30px;
+  letter-spacing: -1px;
+  font-weight: 500;
+}
+.quick-market label {
+  max-width: 220px;
+}
+.price-bars {
+  display: flex;
+  align-items: stretch;
+  height: 160px;
+  gap: 2px;
+  margin: 25px 0;
+}
+.price-bars button {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  border-radius: 3px;
+  background: #dce8d2;
+  position: relative;
+  padding: 0;
+}
+.price-bars button:hover,
+.price-bars button:focus {
+  background: #ffe44b;
+  transform: translateY(-5px);
+}
+.price-bars .cheap {
+  background: #96c080;
+}
+.price-bars span {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: #fff9;
+  pointer-events: none;
+}
+.market-actions {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.quick-market a {
+  font-size: 12px;
+}
+.quick-market .hint {
+  max-width: 650px;
+}
+.quick-market strong {
+  font-size: 20px;
+  display: block;
+  margin: 15px 0;
+}
+.prefill-note {
+  padding: 15px;
+  border-radius: 8px;
+  background: #edf5df;
+  font-size: 12px;
+  line-height: 1.7;
+}
+@media (prefers-reduced-motion: reduce) {
+  .choice,
+  button,
+  summary,
+  a {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+.quick-market {
+  max-width: 1180px;
+  width: 86%;
+  margin: 20px auto 40px;
+}
+.steps button {
+  text-align: left;
+}
+.steps button:hover {
+  color: #587c46;
+}
+.price-bars button:focus-visible {
+  outline: 2px solid #103e36;
+  outline-offset: 2px;
+}
+
+@media (max-width: 800px) {
+  .explore {
+    display: flex;
+    flex-direction: column;
+  }
+  .world-stage {
+    order: -1;
+    width: 100%;
+    height: 390px;
+    margin-top: 8px;
+  }
+  .intro {
+    width: 100%;
+    padding: 16px 7vw 30px;
+  }
+  .intro h1 {
+    font-size: 40px;
+    margin: 18px 0;
+  }
+  .country-readout {
+    margin-top: 22px;
+  }
+  .quick-market {
+    padding: 22px;
+  }
+  .price-bars {
+    gap: 1px;
+    height: 130px;
   }
 }

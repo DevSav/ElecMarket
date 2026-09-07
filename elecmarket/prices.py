@@ -87,7 +87,7 @@ def normalize(day, raw, retrieved):
 
 
 def download(day):
-    request = Request(source_url(day),headers={"User-Agent":"ElecMarket/0.2.0 (Belgian household planner)", "Accept":"application/json"})
+    request = Request(source_url(day),headers={"User-Agent":"ElecMarket/0.3.0 (Belgian household planner)", "Accept":"application/json"})
     with urlopen(request,timeout=8) as response:
         body = response.read(512_001)
         if len(body)>512_000:

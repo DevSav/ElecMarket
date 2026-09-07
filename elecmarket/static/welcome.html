@@ -3,10 +3,11 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#071b19" />
+    <meta name="theme-color" content="#f5f6f2" />
     <title>ElecMarket — Energy starts where you live</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="/static/welcome.css" />
+    <script src="/static/europe-map.js" defer></script>
     <script src="/static/welcome.js" defer></script>
   </head>
   <body>
@@ -20,18 +21,26 @@
         <div class="intro">
           <p class="eyebrow">A SMALLER BILL. A LIGHTER FOOTPRINT.</p>
           <h1 id="location-title" tabindex="-1">
-            Good energy.<br />Starts with <em>you.</em>
+            Your energy.<br />Closer to <em>home.</em>
           </h1>
           <p id="location-copy">
             Your world. Your home. Your best time to use energy. Let’s start
             with where you live.
           </p>
           <nav id="breadcrumbs" aria-label="Location selection"></nav>
-          <div id="map-options" class="options">
-            <button id="europe-button" class="primary">
-              Explore Europe <span>↗</span>
-            </button>
+          <button id="back-europe" class="quiet" hidden>Back to Europe</button>
+          <div class="country-readout" aria-live="polite">
+            <strong id="country-name">Explore Europe</strong
+            ><span id="country-state">Drag to explore / hover to discover</span>
           </div>
+          <details class="map-alternative">
+            <summary>Choose from a list instead</summary>
+            <label
+              >Location<select id="accessible-country">
+                <option>Loading countries...</option>
+              </select></label
+            >
+          </details>
           <p class="coverage">
             <i></i> Green means price data is connected.<br /><span
               >Belgium is our first market. More countries will follow.</span
@@ -42,8 +51,14 @@
         <div class="world-stage">
           <canvas
             id="globe"
-            aria-label="Interactive hollow globe. Select Europe, Belgium and your region using the map or the adjacent buttons."
+            tabindex="0"
+            aria-label="Europe map. Drag to rotate within Europe. Arrow keys also rotate. Hover countries for coverage; select Belgium to continue, or use the location list."
           ></canvas>
+          <div id="map-controls" class="map-controls">
+            <button id="zoom-in" aria-label="Zoom in">+</button
+            ><button id="zoom-out" aria-label="Zoom out">−</button
+            ><button id="reset-map" aria-label="Reset Europe view">↺</button>
+          </div>
           <div class="map-caption">
             <span>01 / FIND YOUR PLACE</span
             ><span id="map-scale">50° N · 10° E</span>
@@ -59,7 +74,42 @@
           </h1>
           <p>A few details. A plan that fits your life.</p>
         </div>
-        <div class="setup-grid">
+        <div class="quick-market" id="quick-market">
+          <p class="eyebrow">NO CONTRACT DETAILS NEEDED</p>
+          <h2>Your next good energy window.</h2>
+          <p class="hint">
+            Explore published Belgian wholesale prices first. These are market
+            prices, not your final household rate. Fixed and time-band contracts
+            may have different cheap times.
+          </p>
+          <label>Delivery day<select id="quick-day"></select></label>
+          <p id="quick-status" role="status">Checking published prices...</p>
+          <strong id="quick-window"></strong>
+          <div
+            id="quick-bars"
+            class="price-bars"
+            aria-label="Hourly average wholesale prices"
+            hidden
+          ></div>
+          <p id="quick-readout" class="hint" aria-live="polite"></p>
+          <div class="market-actions">
+            <button type="button" id="personalize" class="primary">
+              Personalise my home plan →</button
+            ><button type="button" id="quick-refresh" class="quiet">
+              Refresh prices
+            </button>
+          </div>
+          <p class="hint">
+            Hourly averages of the quarter-hour market feed. Negative prices are
+            preserved. Source:
+            <a href="https://api.energy-charts.info/"
+              >Energy-Charts / Bundesnetzagentur | SMARD.de</a
+            >,
+            <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a
+            >. Personalised costs require your actual contract.
+          </p>
+        </div>
+        <div class="setup-grid" id="personal-setup" hidden>
           <aside class="steps">
             <span class="active">01 &nbsp; Your situation</span
             ><span>02 &nbsp; Your electricity plan</span
@@ -160,6 +210,22 @@
                   /></label>
                 </div>
                 <p id="contract-note" class="hint"></p>
+                <div id="verified-prefill" hidden>
+                  <p class="prefill-note">
+                    Verified tariff-card prefill: Luminus Dynamic Online,
+                    September 2026, Flanders. For a communicating digital meter
+                    with SMR3, no exclusive-night meter, and annual use below 50
+                    MWh. Select your grid operator and confirm that your bill
+                    matches this version. Charges are dated through September
+                    2026.
+                  </p>
+                  <label
+                    >Your grid operator<select id="grid-operator">
+                      <option value="">Choose from your bill</option>
+                    </select></label
+                  >
+                  <p id="prefill-summary" class="hint"></p>
+                </div>
                 <a id="plan-source" target="_blank" rel="noopener" hidden
                   >Supplier’s plan information ↗</a
                 >
