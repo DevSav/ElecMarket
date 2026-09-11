@@ -4,14 +4,11 @@ Checked 6 September 2026. The landing page is `/`; the planner is `/planner`. Ol
 
 ## Geography
 
-The landing page projects geographic coordinates onto a 3D hollow sphere using a local canvas renderer. It opens focused on Europe, supports capped drag rotation and zoom, and animates into Belgium and its regions. Countries highlight green and lift on hover. Longitude is capped at -2 to 26 degrees, latitude at 46 to 61 degrees; reset restores the starting view. Country and region polygons are clickable; an expandable location select supports keyboards and assistive technology. Arrow keys rotate the focused map. Reduced-motion preferences disable the zoom animation. No third-party map requests, analytics or graphics libraries run in the visitor's browser.
+The landing page projects geographic coordinates onto a local canvas sphere. Europe supports capped drag and zoom. Selecting a country zooms toward it while keeping neighbouring countries visible. Movement and zoom are bounded around that country; neighbour clicks cannot change selection. Recenter keeps the selection; Back to Europe unlocks it. Keyboard arrows and reduced-motion preferences are supported.
 
-Green means **published wholesale-price coverage**, not complete retail-bill coverage. Belgium is the only supported country. Flanders, Wallonia and Brussels share the Belgian wholesale bidding zone. Their supplier availability, distribution charges, taxes, meter regimes and export eligibility still require regional/customer-specific treatment. Region alone cannot determine the customer's DSO or complete bill.
+Single-zone countries open prices directly. Multi-zone countries show named bidding-area controls and geographic markers, not invented boundary polygons. Green indicates connected wholesale coverage; pale green indicates partial country coverage. See [European markets](EUROPEAN_MARKETS.md) for the full list and provenance.
 
-Map data, bundled locally:
-
-- European country subset: Natural Earth 1:110m admin-0, [maintainer GeoJSON](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_admin_0_countries.geojson), [public domain terms](https://www.naturalearthdata.com/about/terms-of-use/). Only name, continent and geometry retained. Coarse outlines are for navigation, not cadastral use.
-- Belgian regions: [geoBoundaries gbOpen BEL ADM1](https://www.geoboundaries.org/api/current/gbOpen/BEL/ADM1/), boundary ID `BEL-ADM1-27649430`, Eurostat / European Commission, represented year 2022, simplified geometry. CC BY 4.0. Names mapped to the product's three region IDs. Source boundaries remain unmodified; rendering is an orthographic projection. Attribution appears in the page footer.
+Flanders, Wallonia and Brussels share BE. Their administrative geography is no longer a wholesale selection step. Region is asked only inside the optional Belgian retail personalisation flow, where supplier availability, distribution charges and other contract conditions differ. Region alone cannot determine a customer's DSO or complete bill. Foreign wholesale views never activate Belgian tariff defaults.
 
 ## Supplier directory versus a verified tariff
 

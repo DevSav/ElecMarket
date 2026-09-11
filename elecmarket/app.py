@@ -17,6 +17,7 @@ from .optimizer import PlanningError
 from .service import build_plan
 from .storage import connection
 from .prices import get_prices, PriceError
+from .markets import CATALOGUE, ZONES
 
 STATIC = Path(__file__).parent / "static"
 SOLVER_SLOTS = BoundedSemaphore(2)
@@ -29,7 +30,7 @@ async def lifespan(app):
     yield
 
 
-app = FastAPI(title="ElecMarket", version="0.3.0", lifespan=lifespan)
+app = FastAPI(title="ElecMarket", version="0.4.0", lifespan=lifespan)
 
 
 @app.middleware("http")
@@ -56,14 +57,21 @@ async def headers(request: Request, call_next):
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "version": "0.3.0", "mode": "local-advisory"}
+    return {"status": "ok", "version": "0.4.0", "mode": "local-advisory"}
 
 
 @app.get("/api/prices")
-def published_prices(delivery_date: Date = Query(alias="date")):
+def published_prices(delivery_date: Date = Query(alias="date"), zone: str = Query(default="BE", max_length=30)):
     if not Date(2000,1,1) <= delivery_date <= Date(2099,12,31):
         raise HTTPException(422,"Select a delivery date between 2000 and 2099.")
-    return get_prices(delivery_date)
+    if zone not in ZONES:
+        raise HTTPException(422, "This bidding zone is not connected. Choose a supported price area.")
+    return get_prices(delivery_date, zone)
+
+
+@app.get("/api/markets")
+def markets():
+    return CATALOGUE
 
 
 @app.post("/api/plans", status_code=201)

@@ -7,6 +7,7 @@
     <title>ElecMarket — Energy starts where you live</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="/static/welcome.css" />
+    <script src="/static/map-navigation.js" defer></script>
     <script src="/static/europe-map.js" defer></script>
     <script src="/static/charge-window.js" defer></script>
     <script src="/static/free-view.js" defer></script>
@@ -16,7 +17,7 @@
     <header>
       <a class="brand" href="/">ϟ elecmarket<span>.</span></a
       ><span class="edition">EUROPE / FIRST CHAPTER</span
-      ><a href="/planner" class="quiet">Detailed planner preview ↗</a>
+      ><a href="/planner" class="quiet">Belgian planner preview ↗</a>
     </header>
     <main>
       <section class="explore" id="explore" aria-labelledby="location-title">
@@ -45,16 +46,23 @@
           </details>
           <p class="coverage">
             <i></i> Green means price data is connected.<br /><span
-              >Belgium is our first market. More countries will follow.</span
+              >15 countries connected. Pale green means partial price-area
+              coverage.</span
             >
           </p>
+          <div
+            id="zone-choices"
+            class="zone-choices"
+            hidden
+            aria-label="Wholesale price areas"
+          ></div>
           <p id="map-status" role="status"></p>
         </div>
         <div class="world-stage">
           <canvas
             id="globe"
             tabindex="0"
-            aria-label="Europe map. Drag to rotate within Europe. Arrow keys also rotate. Hover countries for coverage; select Belgium to continue, or use the location list."
+            aria-label="Europe map. Drag to rotate within Europe. Arrow keys also rotate. Hover countries for coverage; select a connected country to continue, or use the location list."
           ></canvas>
           <div id="map-controls" class="map-controls">
             <button id="zoom-in" aria-label="Zoom in">+</button
@@ -86,6 +94,7 @@
             Find a lower-price window for your car, battery or everyday
             appliances.
           </p>
+          <p id="market-note" class="prefill-note" hidden></p>
           <p id="quick-status" role="status">Checking published prices...</p>
           <div id="free-content" hidden>
             <div class="timing-layout">
@@ -129,18 +138,18 @@
             <div
               id="quick-bars"
               class="market-chart"
-              aria-label="Interactive quarter-hour price chart"
+              aria-label="Interactive wholesale price chart"
             ></div>
             <p id="quick-readout" class="chart-readout" aria-live="polite">
               Hover, tap or focus a point to explore.
             </p>
             <details class="price-table">
-              <summary>See every 15-minute price</summary>
+              <summary>See every displayed price interval</summary>
               <div class="table-scroll">
                 <table>
                   <thead>
                     <tr>
-                      <th>Brussels time</th>
+                      <th>Local market time</th>
                       <th>Wholesale EUR/kWh</th>
                     </tr>
                   </thead>
@@ -157,6 +166,7 @@
             This window assumes steady power for the selected duration, within
             this day; elapsed intervals are excluded.
           </p>
+          <p id="personal-availability" class="hint"></p>
           <div class="market-actions">
             <button type="button" id="quick-refresh" class="quiet">
               Refresh published prices &#x21bb;</button
@@ -165,7 +175,8 @@
             </button>
           </div>
           <p class="hint">
-            Published quarter-hour data:
+            <span id="market-resolution"></span> All times:
+            <span id="market-timezone"></span>. Source:
             <a href="https://api.energy-charts.info/"
               >Energy-Charts / Bundesnetzagentur | SMARD.de</a
             >,
@@ -197,7 +208,7 @@
                 storage and your car into one personalised plan.
               </p>
               <span class="feature-status"
-                >Detailed planner preview available above. Upload and paid
+                >Belgian planner preview available above. Upload and paid
                 offering planned; pricing undecided.</span
               >
             </article>
@@ -214,6 +225,21 @@
             </article>
           </div>
         </section>
+        <div id="retail-location" class="retail-location" hidden>
+          <h2>For your household tariff only</h2>
+          <p>
+            Belgium has one wholesale price. Your region helps us find the right
+            retail suppliers and network charges.
+          </p>
+          <label
+            >Your Belgian region<select id="retail-region">
+              <option value="">Choose for personalisation</option>
+              <option value="flanders">Flanders</option>
+              <option value="wallonia">Wallonia</option>
+              <option value="brussels">Brussels</option>
+            </select></label
+          >
+        </div>
         <div class="setup-grid" id="personal-setup" hidden>
           <aside class="steps">
             <span class="active">01 &nbsp; Your situation</span
@@ -511,10 +537,6 @@
         >Maps:
         <a href="https://www.naturalearthdata.com/about/terms-of-use/"
           >Natural Earth</a
-        >
-        ·
-        <a href="https://www.geoboundaries.org/"
-          >geoBoundaries / Eurostat, CC BY 4.0</a
         ></span
       ><span>LOCAL ADVISORY PREVIEW</span>
     </footer>

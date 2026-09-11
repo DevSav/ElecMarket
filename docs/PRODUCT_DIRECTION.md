@@ -4,7 +4,7 @@
 
 | Audience | Useful outcome | Current status |
 | --- | --- | --- |
-| Household, free | Published prices, interactive chart, cheapest contiguous available charging window | Implemented for Belgium; wholesale timing, no bill estimate |
+| Household, free | Published prices, interactive chart, cheapest contiguous available charging window | Implemented for 15 European countries with partial zone coverage; wholesale timing, no bill estimate |
 | Personalised household | Reviewed contract upload, solar/EV/battery coordination, measured savings and eventual automation | Manual detailed planner preview exists; upload, automation and paid offering are planned; pricing undecided |
 | Business | Site and meter portfolios, demand constraints, contract reconciliation, operational schedules | Discovery/design stage |
 | Trading / aggregator | Probabilistic forecasts, pre-auction bidding, imbalance exposure and risk-constrained optimisation | Research/design stage; no execution or ML trading service |
@@ -23,6 +23,6 @@ Use known prices directly; ML is unnecessary for tomorrow once prices are publis
 
 Inspiration: [Apple's product hierarchy](https://www.apple.com/watch/) and [environment storytelling](https://www.apple.com/environment/). Adapt the principles of generous spacing, clear typographic hierarchy, rounded quiet surfaces and progressive disclosure; retain ElecMarket's own green palette, European map and original graphics. No Apple assets or product copy are reused.
 
-Implemented interactions include capped Europe rotation, green raised country hover, region zoom, price-point hover/tap/keyboard exploration, adjustable duration/availability and subtle result entrance animations. Reduced-motion preferences disable animation. The quarter-hour chart preserves negative values, labels units and zero, highlights the chosen window and offers a full text table. The free timing engine uses elapsed UTC duration across DST and Brussels local availability, excluding already-started intervals. Windows remain within the selected delivery day; multi-day availability is future work.
+Implemented interactions include capped Europe rotation, green raised country hover, country zoom with neighbours, locked selection and bidding-area controls, price-point hover/tap/keyboard exploration, adjustable duration/availability and subtle result entrance animations. Reduced-motion preferences disable animation. The quarter-hour chart preserves negative values, labels units and zero, highlights the chosen window and offers a full text table. The free timing engine uses elapsed UTC duration across DST and Brussels local availability, excluding already-started intervals. Windows remain within the selected delivery day; multi-day availability is future work.
 
 Commercial release still requires authenticated account/storage design, privacy operations, monitored data-provider reliability, production tariff coverage and real household validation. The current application remains an advisory pilot, not unattended hardware control.

@@ -16,7 +16,7 @@ Flanders, Wallonia and Brussels need separate verification. The Flemish regulato
 
 Retail dynamic prices differ from wholesale prices. Build a contract-versioned all-in tariff ledger and reconcile imports/exports to bills. Start with [CREG's dynamic-contract information](https://www.creg.be/nl/contract-met-dynamische-elektriciteitsprijs). Official regional calculations are not implemented here.
 
-Select the next country based on partners and measured savings potential. Only BE is accepted today; unsupported countries fail rather than inheriting Belgian assumptions.
+Select the next country based on partners and measured savings potential. The free wholesale explorer covers 15 countries, with partial coverage where noted. Detailed household optimisation still accepts BE only; foreign views never inherit Belgian tariffs.
 
 ## Forecasting and optimization strategy
 

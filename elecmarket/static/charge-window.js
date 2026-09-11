@@ -34,7 +34,7 @@ function findChargeWindow(
   )
     return null;
   const hour = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Europe/Brussels",
+    timeZone: market.timezone || "Europe/Brussels",
     hour: "2-digit",
     hourCycle: "h23",
   });

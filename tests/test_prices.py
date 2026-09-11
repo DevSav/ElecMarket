@@ -59,7 +59,7 @@ def test_location_and_supplier_assets_are_packaged():
         assert len(directory['regions']['flanders']['suppliers']) == 38
         assert len(directory['regions']['wallonia']['suppliers']) == 14
         assert len(directory['regions']['brussels']['suppliers']) == 7
-        assert len(client.get('/static/regions.json').json()['features']) == 3
+        assert client.get('/static/regions.json').status_code == 404
         countries=client.get('/static/europe.json').json()['features']
         names={f['properties']['name'] for f in countries}
         assert {'Belgium','France','Turkey'} <= names
@@ -152,7 +152,7 @@ def test_retail_conversion_negative_prices_and_separate_export():
 
 def test_persistent_cache_and_shared_rate_limit(isolated,monkeypatch):
     calls=[]
-    monkeypatch.setattr(prices,"download",lambda day:(calls.append(day),response_for(day))[1])
+    monkeypatch.setattr(prices,"download",lambda day, zone="BE":(calls.append(day),response_for(day))[1])
     first=prices.get_prices(DAY)
     second=prices.get_prices(DAY)
     assert first["status"]=="available" and not first["from_cache"]
@@ -165,10 +165,10 @@ def test_persistent_cache_and_shared_rate_limit(isolated,monkeypatch):
 
 
 def test_expired_cache_not_used_as_fresh_on_failure(isolated,monkeypatch):
-    monkeypatch.setattr(prices,"download",lambda day:response_for(day))
+    monkeypatch.setattr(prices,"download",lambda day, zone="BE":response_for(day))
     assert prices.get_prices(DAY)["status"]=="available"
     monkeypatch.setattr(prices,"utc_now",lambda:NOW+timedelta(seconds=901))
-    def fail(day):raise URLError("offline")
+    def fail(day, zone="BE"):raise URLError("offline")
     monkeypatch.setattr(prices,"download",fail)
     after=prices.get_prices(DAY)
     assert after["status"]=="unavailable" and after["available_intervals"]==0
@@ -176,7 +176,7 @@ def test_expired_cache_not_used_as_fresh_on_failure(isolated,monkeypatch):
 
 
 def test_retry_after_is_respected_across_days(isolated,monkeypatch):
-    def limited(day):raise HTTPError("https://api.energy-charts.info/price",429,"limited",{"Retry-After":"120"},None)
+    def limited(day, zone="BE"):raise HTTPError("https://api.energy-charts.info/price",429,"limited",{"Retry-After":"120"},None)
     monkeypatch.setattr(prices,"download",limited)
     assert prices.get_prices(DAY)["retry_after_seconds"]==120
     monkeypatch.setattr(prices,"utc_now",lambda:NOW+timedelta(seconds=40))
@@ -190,13 +190,13 @@ def test_unpublished_future_never_calls_network(isolated):
 
 
 def test_provider_404_is_not_an_empty_success(isolated,monkeypatch):
-    def missing(day):raise HTTPError("https://api.energy-charts.info/price",404,"missing",{},None)
+    def missing(day, zone="BE"):raise HTTPError("https://api.energy-charts.info/price",404,"missing",{},None)
     monkeypatch.setattr(prices,"download",missing)
     assert prices.get_prices(DAY)["status"]=="not_published"
 
 
 def test_api_published_curve_drives_plan_and_is_saved(isolated,monkeypatch):
-    monkeypatch.setattr(prices,"download",lambda day:response_for(day))
+    monkeypatch.setattr(prices,"download",lambda day, zone="BE":response_for(day))
     with TestClient(app) as client:
         market=client.get(f"/api/prices?date={DAY}").json()
         request={"household":{"date":str(DAY),"solar_kwp":0,"battery":{"enabled":False},"ev":{"enabled":False},
@@ -217,7 +217,7 @@ def test_api_published_curve_drives_plan_and_is_saved(isolated,monkeypatch):
 
 
 def test_changed_snapshot_requires_review(isolated,monkeypatch):
-    monkeypatch.setattr(prices,"download",lambda day:response_for(day))
+    monkeypatch.setattr(prices,"download",lambda day, zone="BE":response_for(day))
     with TestClient(app) as client:
         response=client.post("/api/plans",json={"household":{"date":str(DAY)},"price_mode":"published","price_snapshot_id":"0"*64})
         assert response.status_code==409
@@ -258,7 +258,7 @@ def test_retry_guidance_before_and_after_publication(isolated, monkeypatch):
 
 
 def test_imported_profiles_can_use_published_prices(isolated,monkeypatch):
-    monkeypatch.setattr(prices,"download",lambda day:response_for(day))
+    monkeypatch.setattr(prices,"download",lambda day, zone="BE":response_for(day))
     h=Household(date=DAY)
     rows=demonstration(h)
     original=copy.deepcopy(rows)

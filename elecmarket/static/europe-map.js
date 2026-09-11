@@ -1,13 +1,14 @@
 "use strict";
-window.createEuropeMap = function (selectRegion) {
+window.createEuropeMap = function (selectZone) {
   const canvas = document.getElementById("globe"),
     ctx = canvas.getContext("2d");
   const $ = (id) => document.getElementById(id);
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const rad = Math.PI / 180,
-    regionIds = { VLG: "flanders", WAL: "wallonia", BRU: "brussels" };
+  const rad = Math.PI / 180;
+  let catalogue = [],
+    selectedCountry = null;
+  const countryInfo = (name) => catalogue.find((c) => c.name === name);
   let countries = [],
-    regions = [],
     hits = [],
     stage = 1,
     hovered = null,
@@ -56,7 +57,11 @@ window.createEuropeMap = function (selectRegion) {
   }
   function drawFeature(feature, active = false) {
     const name = feature.properties.name || feature.properties.shapeName;
-    const supported = stage === 2 || name === "Belgium";
+    const info = countryInfo(name);
+    const supported =
+      (stage === 1 || name === selectedCountry?.name) &&
+      info?.zones.some((z) => z.connected);
+    const partial = supported && info.zones.some((z) => !z.connected);
     for (const polygon of polygons(feature)) {
       const path = new Path2D();
       let visible = true,
@@ -94,7 +99,13 @@ window.createEuropeMap = function (selectRegion) {
         ctx.shadowBlur = 14;
         ctx.shadowOffsetY = 7;
       }
-      ctx.fillStyle = active ? "#6ecb88" : supported ? "#a8d9a0" : "#e5eae0";
+      ctx.fillStyle = active
+        ? "#6ecb88"
+        : supported
+          ? partial
+            ? "#d3e6cf"
+            : "#a8d9a0"
+          : "#e5eae0";
       ctx.fill(path, "evenodd");
       ctx.shadowColor = "transparent";
       ctx.strokeStyle = active ? "#237844" : supported ? "#548663" : "#a9b9ab";
@@ -119,13 +130,36 @@ window.createEuropeMap = function (selectRegion) {
         line(p, "#dae1d5");
       }
     }
-    const features = stage === 1 ? countries : regions;
+    const features = countries;
     for (const f of features) if (f !== hovered) drawFeature(f);
     if (hovered && features.includes(hovered)) drawFeature(hovered, true);
+    if (stage === 2 && selectedCountry) {
+      for (const zone of selectedCountry.zones.length > 1
+        ? selectedCountry.zones
+        : []) {
+        const [x, y] = project(zone.center);
+        const path = new Path2D();
+        path.arc(x, y, 18, 0, Math.PI * 2);
+        ctx.fillStyle = zone.connected ? "#358553" : "#e8ece5";
+        ctx.fill(path);
+        ctx.strokeStyle = "#77927c";
+        ctx.stroke(path);
+        ctx.font = "600 11px Segoe UI";
+        ctx.textAlign = "center";
+        ctx.fillStyle = zone.connected ? "white" : "#52675a";
+        const short = zone.code.replace("IT-", "");
+        ctx.fillText(short.length > 5 ? short.slice(0, 3) : short, x, y + 4);
+        hits.push({ path, feature: zone, name: zone.code, zone });
+      }
+    }
     // Hover tests use unraised geometry, preventing flicker at the lifted edge.
     canvas.dataset.longitude = camera.lon.toFixed(3);
     canvas.dataset.latitude = camera.lat.toFixed(3);
     canvas.dataset.stage = String(stage);
+    canvas.dataset.country = selectedCountry?.code || "";
+    canvas.dataset.visibleCountries = [
+      ...new Set(hits.filter((h) => !h.zone).map((h) => h.name)),
+    ].join(",");
   }
   function animate() {
     frame = 0;
@@ -176,81 +210,143 @@ window.createEuropeMap = function (selectRegion) {
     hovered = f;
     canvas.dataset.hover = hit?.name || "";
     $("country-name").textContent = hit
-      ? stage === 2
-        ? { VLG: "Flanders", WAL: "Wallonia", BRU: "Brussels" }[
-            f.properties.shapeISO
-          ]
+      ? hit.zone
+        ? `${hit.zone.code} / ${hit.zone.label}`
         : hit.name
       : stage === 2
-        ? "Choose your region"
+        ? "Choose your price area"
         : "Explore Europe";
-    $("country-state").textContent = hit
-      ? stage === 2 || hit.name === "Belgium"
-        ? "Price data connected · click to continue"
-        : "Coming later · no price data connected"
-      : "Drag to explore · hover to discover";
+    const info = hit && countryInfo(hit.name);
+    $("country-state").textContent = hit?.zone
+      ? hit.zone.connected
+        ? "Price data connected - click to continue"
+        : "This price area is not connected yet"
+      : info
+        ? info.zones.some((z) => !z.connected)
+          ? "Partial coverage - choose a connected price area"
+          : info.zones.length > 1
+            ? "Multiple wholesale price areas - click to choose"
+            : "One wholesale price area - click to see prices"
+        : "No price feed connected yet";
+    if (stage === 2 && !hit?.zone)
+      $("country-state").textContent =
+        `View locked to ${selectedCountry.name}. Use Back to Europe to change country.`;
     draw();
   }
   function select(hit) {
     if (!hit) return;
-    if (stage === 2) selectRegion(regionIds[hit.feature.properties.shapeISO]);
-    else if (hit.name === "Belgium") go(2);
-    else
+    if (hit.zone) {
+      if (hit.zone.connected) selectZone(selectedCountry, hit.zone);
+      else
+        $("map-status").textContent =
+          `${hit.zone.code} is not connected yet. We never substitute a neighbouring area's prices.`;
+      return;
+    }
+    if (stage === 2) {
       $("map-status").textContent =
-        `${hit.name} is not connected yet. Green countries have price data.`;
+        "Use Back to Europe to choose another country.";
+      return;
+    }
+    const info = countryInfo(hit.name);
+    if (!info) {
+      $("map-status").textContent = `${hit.name} is not connected yet.`;
+      return;
+    }
+    selectedCountry = info;
+    go(2);
+    if (info.zones.length === 1) selectZone(info, info.zones[0]);
   }
   function go(next) {
-    stage = next;
+    stage = next === 2 && selectedCountry ? 2 : 1;
+    if (stage === 1) {
+      selectedCountry = null;
+      document.dispatchEvent(new Event("marketselectionreset"));
+    }
+    $("explore").classList.toggle("country-locked", stage === 2);
     hovered = null;
     pointer = null;
     target =
       stage === 1
         ? { lon: 12, lat: 53, zoom: 1.9 }
-        : { lon: 4.65, lat: 50.55, zoom: 28 };
+        : {
+            lon: selectedCountry.center[0],
+            lat: selectedCountry.center[1],
+            zoom: selectedCountry.zoom,
+          };
     $("map-status").textContent = "";
     $("country-name").textContent =
-      stage === 1 ? "Explore Europe" : "Choose your region";
+      stage === 1
+        ? "Explore Europe"
+        : selectedCountry.zones.length > 1
+          ? "Choose your price area"
+          : selectedCountry.name;
     $("country-state").textContent =
       stage === 1
-        ? "Drag to explore · hover to discover"
-        : "One wholesale zone · regional contract details";
-    $("map-scale").textContent = stage === 1 ? "EUROPE / 01" : "BELGIUM / 02";
-    $("location-title").innerHTML =
-      stage === 1
-        ? "Your energy.<br>Closer to <em>home.</em>"
-        : "Belgium.<br>Make it <em>yours.</em>";
+        ? "Drag to explore / hover to discover"
+        : "A little room to explore. Country selection stays locked.";
+    $("map-scale").textContent =
+      stage === 1 ? "EUROPE / 01" : `${selectedCountry.code} / PRICE AREAS`;
+    $("location-title").replaceChildren();
+    if (stage === 1)
+      $("location-title").innerHTML =
+        "Your energy.<br>Closer to <em>home.</em>";
+    else
+      $("location-title").textContent =
+        `${selectedCountry.name}. Your energy, here.`;
     $("location-copy").textContent =
       stage === 1
-        ? "A better energy day starts where you live. Explore the map and choose a connected country."
-        : "Choose your region on the map. We will find the relevant suppliers and remember your location.";
+        ? "Choose a connected country to see published wholesale prices. Only countries with multiple price areas need another selection."
+        : selectedCountry.zones.length > 1
+          ? "Choose the bidding zone shown on your contract. Markers locate price areas, not precise boundaries."
+          : "One wholesale price area. Your published prices are below. Nearby countries stay visible for context.";
     $("back-europe").hidden = stage === 1;
-    $("map-controls").hidden = stage === 2;
-    const s = $("accessible-country");
-    s.replaceChildren(
-      new Option(stage === 1 ? "Choose a country" : "Choose a region", ""),
+    $("map-controls").hidden = false;
+    $("reset-map").setAttribute(
+      "aria-label",
+      stage === 1 ? "Reset Europe view" : "Recenter selected country",
     );
-    const features = stage === 1 ? countries : regions;
-    for (const f of [...features].sort((a, b) =>
-      (a.properties.name || a.properties.shapeName).localeCompare(
-        b.properties.name || b.properties.shapeName,
-      ),
-    )) {
-      const name =
-        f.properties.name ||
-        { VLG: "Flanders", WAL: "Wallonia", BRU: "Brussels" }[
-          f.properties.shapeISO
-        ];
-      s.add(
-        new Option(
-          name +
-            (stage === 1
-              ? name === "Belgium"
-                ? " · connected"
-                : " · coming later"
-              : ""),
-          f.properties.name || f.properties.shapeISO,
-        ),
-      );
+    canvas.setAttribute(
+      "aria-label",
+      stage === 1
+        ? "Europe map. Drag or use arrow keys to explore. Select a connected country, or use the location list."
+        : `${selectedCountry.name} and neighbouring countries. Drag or use arrow keys for bounded movement. Country selection is locked; use Back to Europe to change country.`,
+    );
+    $("zone-choices").hidden =
+      stage === 1 || selectedCountry.zones.length === 1;
+    $("accessible-country").closest("details").hidden =
+      stage === 2 && selectedCountry.zones.length === 1;
+    $("zone-choices").replaceChildren();
+    const selector = $("accessible-country");
+    selector.replaceChildren(
+      new Option(stage === 1 ? "Choose a country" : "Choose a price area", ""),
+    );
+    if (stage === 1) {
+      for (const f of [...countries].sort((a, b) =>
+        a.properties.name.localeCompare(b.properties.name),
+      )) {
+        const info = countryInfo(f.properties.name);
+        const state = !info
+          ? "coming later"
+          : info.zones.some((z) => !z.connected)
+            ? "partial coverage"
+            : "connected";
+        selector.add(
+          new Option(`${f.properties.name} / ${state}`, f.properties.name),
+        );
+      }
+    } else {
+      for (const z of selectedCountry.zones) {
+        const label = `${z.code} / ${z.label}${z.connected ? "" : " / not connected"}`;
+        const option = new Option(label, z.code);
+        option.disabled = !z.connected;
+        selector.add(option);
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = label;
+        button.disabled = !z.connected;
+        button.addEventListener("click", () => select({ zone: z }));
+        $("zone-choices").append(button);
+      }
     }
     requestDraw();
   }
@@ -271,13 +367,16 @@ window.createEuropeMap = function (selectRegion) {
       const dx = e.clientX - pointer.x,
         dy = e.clientY - pointer.y;
       if (Math.hypot(dx, dy) > 5) pointer.moved = true;
-      if (pointer.moved && stage === 1) {
+      if (pointer.moved) {
         hover(null);
-        target.lon = clamp(pointer.lon - dx * 0.045, -2, 26);
-        target.lat = clamp(
-          pointer.lat + (e.pointerType === "touch" ? 0 : dy * 0.035),
-          46,
-          61,
+        const speed = stage === 1 ? 0.045 : 0.08 / selectedCountry.zoom;
+        target = mapNavigation.constrain(
+          {
+            ...target,
+            lon: pointer.lon - dx * speed,
+            lat: pointer.lat + (e.pointerType === "touch" ? 0 : dy * speed),
+          },
+          stage === 2 ? selectedCountry : null,
         );
         requestDraw();
       }
@@ -299,7 +398,6 @@ window.createEuropeMap = function (selectRegion) {
     if (!pointer) hover(null);
   });
   canvas.addEventListener("keydown", (e) => {
-    if (stage !== 1) return;
     const moves = {
       ArrowLeft: [-3, 0],
       ArrowRight: [3, 0],
@@ -308,48 +406,54 @@ window.createEuropeMap = function (selectRegion) {
     };
     if (moves[e.key]) {
       e.preventDefault();
-      target.lon = clamp(target.lon + moves[e.key][0], -2, 26);
-      target.lat = clamp(target.lat + moves[e.key][1], 46, 61);
+      const speed = stage === 1 ? 1 : 1 / selectedCountry.zoom;
+      target = mapNavigation.constrain(
+        {
+          ...target,
+          lon: target.lon + moves[e.key][0] * speed,
+          lat: target.lat + moves[e.key][1] * speed,
+        },
+        stage === 2 ? selectedCountry : null,
+      );
       requestDraw();
     }
   });
   $("accessible-country").addEventListener("change", (e) => {
-    const f = (stage === 1 ? countries : regions).find(
-      (f) => (f.properties.name || f.properties.shapeISO) === e.target.value,
-    );
-    if (f) select({ feature: f, name: f.properties.name });
+    if (stage === 2) {
+      const zone = selectedCountry.zones.find((z) => z.code === e.target.value);
+      if (zone) select({ zone });
+    } else {
+      const f = countries.find((f) => f.properties.name === e.target.value);
+      if (f) select({ feature: f, name: f.properties.name });
+    }
   });
   $("back-europe").addEventListener("click", () => go(1));
-  $("reset-map").addEventListener("click", () => go(1));
+  $("reset-map").addEventListener("click", () => go(stage));
   for (const [id, delta] of [
     ["zoom-in", 0.3],
     ["zoom-out", -0.3],
   ])
     $(id).addEventListener("click", () => {
-      target.zoom = clamp(target.zoom + delta, 1.5, 2.8);
+      target = mapNavigation.constrain(
+        {
+          ...target,
+          zoom:
+            target.zoom + delta * (stage === 1 ? 1 : selectedCountry.zoom / 3),
+        },
+        stage === 2 ? selectedCountry : null,
+      );
       requestDraw();
     });
   new ResizeObserver(resize).observe(canvas);
   return {
     go,
     resize,
-    setData(world, regionData) {
-      countries = world.filter(
-        (f) =>
-          f.properties.continent === "Europe" ||
-          ["Turkey", "Cyprus"].includes(f.properties.name),
-      );
-      if (!countries.length)
-        countries = [
-          {
-            properties: { name: "Belgium", continent: "Europe" },
-            geometry: { type: "MultiPolygon", coordinates: [] },
-          },
-        ];
-      regions = regionData.length
-        ? regionData
-        : Object.keys(regionIds).map((shapeISO) => ({
-            properties: { shapeISO, shapeName: regionIds[shapeISO] },
+    setData(world, marketData) {
+      catalogue = marketData.countries;
+      countries = world.length
+        ? world
+        : catalogue.map((c) => ({
+            properties: { name: c.name },
             geometry: { type: "MultiPolygon", coordinates: [] },
           }));
       go(1);

@@ -926,3 +926,65 @@ a {
     min-height: 200px;
   }
 }
+.zone-choices {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+  max-width: 380px;
+}
+.zone-choices button {
+  text-align: left;
+  border: 1px solid #bbd3be;
+  background: #edf6ec;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.zone-choices button:hover:not(:disabled) {
+  background: #b8e3be;
+  transform: translateX(3px);
+}
+.zone-choices button:disabled {
+  background: #f2f3ee;
+  opacity: 0.6;
+}
+.retail-location {
+  width: 86%;
+  max-width: 1180px;
+  margin: 30px auto;
+  padding: 28px;
+  border-radius: 20px;
+  background: #fff;
+}
+.retail-location select {
+  max-width: 360px;
+}
+.country-locked {
+  min-height: 580px;
+}
+.country-locked .intro {
+  padding-top: 30px;
+  padding-bottom: 30px;
+}
+.country-locked .intro h1 {
+  font-size: clamp(32px, 4vw, 55px);
+}
+.country-locked .world-stage {
+  min-height: 520px;
+}
+.country-locked .coverage {
+  display: none;
+}
+@media (max-width: 800px) {
+  .country-locked .world-stage {
+    min-height: 340px;
+    height: 340px;
+  }
+  .country-locked .intro {
+    padding-top: 12px;
+  }
+  .country-locked {
+    min-height: 0;
+  }
+}

@@ -122,8 +122,8 @@ class PlanRequest(Model):
         return self
 
 
-def day_starts(day: Date) -> list[datetime]:
-    zone = ZoneInfo("Europe/Brussels")
+def day_starts(day: Date, timezone_name="Europe/Brussels") -> list[datetime]:
+    zone = ZoneInfo(timezone_name)
     first = datetime.combine(day, datetime.min.time(), zone).astimezone(timezone.utc)
     end = datetime.combine(day + timedelta(days=1), datetime.min.time(), zone).astimezone(timezone.utc)
     return [first + timedelta(minutes=15 * i) for i in range(int((end-first).total_seconds()/900))]

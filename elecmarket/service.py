@@ -34,7 +34,7 @@ def build_plan(request: PlanRequest) -> dict:
     if market:
         inputs["market_prices"] = market
     result.update({"id": str(uuid.uuid4()), "created_at": datetime.now(timezone.utc).isoformat(),
-        "engine_version": "0.3.0", "input_sha256": hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest(),
+        "engine_version": "0.4.0", "input_sha256": hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest(),
         "household": request.household.model_dump(mode="json"),
         "source": source,
         "reference": {"label": "Price-unaware feasible plan", "metrics": reference["metrics"]},

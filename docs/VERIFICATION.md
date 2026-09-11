@@ -56,3 +56,15 @@ The obsolete sibling AthensBabyyy clone was removed after verifying its exact wo
 - Missing/future date showed a Brussels-time check-again message and disabled both submit buttons; no demonstration fallback. Provider-unavailable state was also observed before enabling local server network access.
 - Screenshots are local ignored artifacts: free-live.png, free-mobile.png and free-unpublished.png. Mobile graph was subsequently made horizontally scrollable to keep labels and touch targets readable.
 - Contract upload, payments, business planning and trading execution remain planned, not implemented.
+
+
+## European bidding zones and locked country view (11 September 2026)
+
+- 99 Python tests pass: all 15 connected zones on normal, spring-DST and autumn-DST days, hourly CH expansion/missing-hour handling, zone-isolated caching and snapshot identity, commercial-license rejection and unsupported-zone API rejection.
+- Four charging-window tests and two navigation-bound tests pass. Country pan/zoom limits are checked for all 15 country entries.
+- Sequential live provider checks, spaced by 31 seconds, confirmed 15 current CC BY 4.0 feeds. CH returned 24 hourly values; all other feeds returned 96 quarter-hour values for 11 September 2026. Every recorded response passes the current normalizer.
+- Desktop browser: Belgium opens prices directly with neighbours visible, administrative-region controls hidden until personalisation. Wallonia then populates its own supplier directory. Denmark presents DK1/DK2 and opens the chosen zone without Belgian tariff controls.
+- Mobile browser (390 px): Sweden shows SE1/SE2/SE3 unavailable and SE4 selectable, with no page overflow. Clicking the Norwegian outline while locked to Sweden preserves SE and displays the Back to Europe instruction. Recenter does not unlock the country.
+- No application browser errors detected. Zone markers indicate approximate locations, not official boundary polygons. Local screenshots are ignored artifacts: europe-expanded.png, belgium-neighbours.png, denmark-price-areas.png, sweden-mobile.png.
+
+- Version 0.4.0 wheel built with isolated build dependencies; the market catalogue and navigation module are packaged, and the removed administrative map is absent.

@@ -2,15 +2,18 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   let world = [],
-    regions = [],
+    markets,
+    selectedCountry,
+    selectedZone,
     directory,
     selectedRegion = "flanders";
-  const map = window.createEuropeMap(chooseRegion);
+  const map = window.createEuropeMap(chooseZone);
   const go = (stage) => map.go(stage);
   const resize = () => map.resize();
   let activeCard = null,
     prefillValidity = "",
-    quickVersion = 0;
+    quickVersion = 0,
+    quickRetryTimer;
   function clearPrefill() {
     if (activeCard) {
       $("buy-rate").value = "";
@@ -112,29 +115,33 @@
       }
     });
   $("personalize").addEventListener("click", () => {
-    $("personal-setup").hidden = false;
-    $("personal-setup").scrollIntoView({
+    $("retail-location").hidden = false;
+    $("retail-location").scrollIntoView({
       behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
         ? "auto"
         : "smooth",
     });
   });
-  const todayDate = new Date();
-  for (let offset = 0; offset < 2; offset++) {
-    const d = new Date(todayDate);
-    d.setDate(d.getDate() + offset);
-    const value = new Intl.DateTimeFormat("en-CA", {
-      timeZone: "Europe/Brussels",
+  function deliveryDays() {
+    const today = new Intl.DateTimeFormat("en-CA", {
+      timeZone: selectedZone.timezone,
       year: "numeric",
       month: "2-digit",
       day: "2-digit",
-    }).format(d);
-    $("quick-day").add(new Option(offset ? "Tomorrow" : "Today", value));
+    }).format(new Date());
+    const tomorrow = new Date(Date.parse(today + "T12:00:00Z") + 86400000)
+      .toISOString()
+      .slice(0, 10);
+    $("quick-day").replaceChildren(
+      new Option("Today", today),
+      new Option("Tomorrow", tomorrow),
+    );
+    $("quick-day").selectedIndex = 1;
   }
-  $("quick-day").selectedIndex = 1;
   $("quick-day").addEventListener("change", loadQuickPrices);
   $("quick-refresh").addEventListener("click", loadQuickPrices);
   async function loadQuickPrices() {
+    clearTimeout(quickRetryTimer);
     const version = ++quickVersion;
     $("quick-status").textContent = "Checking published prices...";
     $("quick-window").textContent = "";
@@ -143,17 +150,28 @@
     $("quick-refresh").disabled = true;
     $("personalize").disabled = true;
     $("personal-setup").hidden = true;
+    $("retail-location").hidden = true;
     try {
       const response = await fetch(
-        `/api/prices?date=${encodeURIComponent($("quick-day").value)}`,
+        `/api/prices?date=${encodeURIComponent($("quick-day").value)}&zone=${encodeURIComponent(selectedZone.code)}`,
       );
       if (!response.ok)
         throw Error("Could not load the price feed. Please retry.");
       const data = await response.json();
       if (version !== quickVersion) return;
       $("quick-status").textContent = data.message;
-      if (data.status !== "available") return;
-      $("personalize").disabled = false;
+      if (data.status !== "available") {
+        if (data.status === "rate_limited")
+          quickRetryTimer = setTimeout(
+            () => {
+              if (version === quickVersion && !$("setup").hidden)
+                loadQuickPrices();
+            },
+            Math.max(1000, (data.retry_after_seconds || 31) * 1000),
+          );
+        return;
+      }
+      $("personalize").disabled = selectedCountry.code !== "BE" || !directory;
       window.freeView.show(data);
     } catch (e) {
       if (version === quickVersion) $("quick-status").textContent = e.message;
@@ -161,21 +179,40 @@
       if (version === quickVersion) $("quick-refresh").disabled = false;
     }
   }
-  function chooseRegion(id) {
-    if (!directory) {
-      $("map-status").textContent =
-        "Supplier information is still loading. Please try again shortly.";
-      return;
-    }
-    selectedRegion = id;
-    $("quick-market").hidden = false;
-    $("personal-setup").hidden = true;
-    loadQuickPrices();
-    $("explore").hidden = true;
-    $("setup").hidden = false;
-    const data = directory.regions[id];
+  function chooseZone(country, zone) {
+    selectedCountry = country;
+    selectedZone = zone;
     $("selected-place").textContent =
-      `EUROPE / BELGIUM / ${data.label.toUpperCase()}`;
+      `EUROPE / ${country.name.toUpperCase()} / ${zone.code}`;
+    $("personalize").hidden = country.code !== "BE";
+    $("retail-location").hidden = true;
+    $("personal-setup").hidden = true;
+    $("retail-region").value = "";
+    $("personal-availability").textContent =
+      country.code === "BE"
+        ? "Detailed Belgian household planning is available as a preview."
+        : "Free wholesale timing is available here. Personalised retail tariffs for this country are not connected yet.";
+    $("market-timezone").textContent = zone.timezone;
+    $("market-note").textContent = country.note || "";
+    $("market-note").hidden = !country.note;
+    $("market-resolution").textContent =
+      zone.resolution_minutes === 60
+        ? "Hourly published prices, displayed as a constant rate within each hour."
+        : "Published 15-minute prices.";
+    deliveryDays();
+    loadQuickPrices();
+    $("explore").hidden = false;
+    $("setup").hidden = false;
+  }
+  $("retail-region").addEventListener("change", (e) => {
+    if (e.target.value && directory) {
+      chooseRegion(e.target.value);
+      $("personal-setup").hidden = false;
+    } else $("personal-setup").hidden = true;
+  });
+  function chooseRegion(id) {
+    selectedRegion = id;
+    const data = directory.regions[id];
     $("supplier").replaceChildren(
       new Option("Choose your supplier", ""),
       ...data.suppliers.map((n) => new Option(n, n)),
@@ -186,14 +223,24 @@
     $("directory-scope").textContent = data.scope;
     updatePlans();
     restoreSavedSetup();
-    $("setup-title").focus();
-    window.scrollTo(0, 0);
   }
   $("back-map").addEventListener("click", () => {
     $("setup").hidden = true;
     $("explore").hidden = false;
-    go(2);
+    go(1);
     resize();
+    $("location-title").focus();
+    window.scrollTo(0, 0);
+  });
+  document.addEventListener("marketselectionreset", () => {
+    ++quickVersion;
+    clearTimeout(quickRetryTimer);
+    selectedCountry = null;
+    selectedZone = null;
+    window.freeView.clear();
+    $("setup").hidden = true;
+    $("personal-setup").hidden = true;
+    $("retail-location").hidden = true;
   });
   function restoreSavedSetup() {
     try {
@@ -395,7 +442,7 @@
       if (!r.ok) throw Error();
       return r.json();
     }),
-    fetch("/static/regions.json").then((r) => {
+    fetch("/api/markets").then((r) => {
       if (!r.ok) throw Error();
       return r.json();
     }),
@@ -405,13 +452,18 @@
     }),
   ]).then((results) => {
     if (results[0].status === "fulfilled") world = results[0].value.features;
-    if (results[1].status === "fulfilled") regions = results[1].value.features;
+    if (results[1].status === "fulfilled") markets = results[1].value;
     if (results[2].status === "fulfilled") directory = results[2].value;
-    map.setData(world, regions);
-    if (results.some((r) => r.status === "rejected"))
-      $("map-status").textContent = directory
-        ? "Map outlines could not load. Use the location list to continue."
-        : "Supplier information could not load. Reload to retry, or open My planner to enter your own setup.";
+    if (markets) map.setData(world, markets);
+    if (!markets)
+      $("map-status").textContent =
+        "Price-area catalogue could not load. Reload to retry.";
+    else if (!world.length)
+      $("map-status").textContent =
+        "Map outlines could not load. Use the location list.";
+    else if (!directory)
+      $("map-status").textContent =
+        "Household tariff details could not load. Free wholesale prices are still available.";
   });
   // Keep old shared plan links working after introducing the landing page.
   const plan = new URLSearchParams(location.search).get("plan");

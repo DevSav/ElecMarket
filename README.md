@@ -1,6 +1,6 @@
 # ElecMarket
 
-**Your home's energy, in balance.** A Belgium-first household energy planner for solar, home batteries and EV charging. One planning engine, published day-ahead prices and a guided setup around your electricity contract.
+**Your home's energy, in balance.** European wholesale price discovery, with a Belgian household planner for solar, home batteries and EV charging. One planning engine, published day-ahead prices and a guided setup around your electricity contract.
 
 Current release: **local advisory pilot foundation**, not a live controller or a launch-ready commercial service.
 
@@ -23,7 +23,7 @@ On macOS/Linux use `.venv/bin/python`. Run tests with `python -m pytest -q` in t
 - Light interface matching the planner, interactive price exploration without a contract form, and optional personalised setup.
 - Dated Luminus September 2026 Flemish contract prefill with eight grid operators, provenance and backend expiry enforcement; see [tariff coverage](docs/TARIFF_PREFILLS.md).
 
-- Europe-focused map with capped dragging, zoom/reset, raised green country highlights and accessible location selection.
+- Europe-focused map with capped dragging, zoom/reset, raised green country highlights and accessible location selection. Selected countries remain in view with neighbours and bounded movement; Back to Europe unlocks country selection.
 - Guided household/export setup: regional supplier directory, plan name/version, contract rates, equipment ownership and priorities.
 - Independent hourly or quarter-hour buying/export settlement, including DST, and a lowest-price-hour recommendation.
 
@@ -95,6 +95,10 @@ Licensing of the product code remains the repository owner's decision. Geographi
 
 ## Free-first experience
 
-After selecting a Belgian region, explore an interactive quarter-hour graph and find a contiguous charging window. Choose duration, availability and dynamic billing interval; no supplier formula or account is needed. Elapsed slots are excluded. The graph includes negative prices, a zero baseline, keyboard inspection and a full table. Recommendations assume steady power and are wholesale timing advice, not savings or battery arbitrage calculations.
+After selecting a country (and a bidding zone only where needed), explore an interactive price graph and find a contiguous charging window. Choose duration, availability and dynamic billing interval; no supplier formula or account is needed. Elapsed slots are excluded. The graph includes negative prices, a zero baseline, keyboard inspection and a full table. Recommendations assume steady power and are wholesale timing advice, not savings or battery arbitrage calculations.
 
 Detailed optimisation remains an optional advisory preview. Contract upload and a possible paid household offering are planned; there is no paywall, upload processing or payment collection. See [contract upload](docs/CONTRACT_UPLOAD.md) and [product direction](docs/PRODUCT_DIRECTION.md).
+
+## European wholesale coverage
+
+15 countries / 15 connected current bidding zones. Belgium opens directly. Denmark has DK1/DK2; Norway, Sweden and Italy show their actual zones with partial availability. Switzerland supplies hourly prices, explicitly labelled. Germany and Luxembourg share DE-LU. See [coverage and data verification](docs/EUROPEAN_MARKETS.md). Regional Belgian tariff selection is only required for the optional detailed planner. Other countries do not inherit Belgian tariffs.

@@ -1,4 +1,4 @@
-# Published Belgian day-ahead prices
+# Published European day-ahead prices
 
 ## Provider and scope
 
@@ -6,22 +6,22 @@ Endpoint: `https://api.energy-charts.info/price?bzn=BE&start=YYYY-MM-DD&end=YYYY
 
 Primary documentation: [Energy-Charts OpenAPI](https://api.energy-charts.info/openapi.json), checked 2026-09-06. The BE response and endpoint documentation identify the Belgian series as **CC BY 4.0 from Bundesnetzagentur | SMARD.de**, delivered through Energy-Charts.info. Attribution and the license link are displayed in the UI and retained with plans. Raw wholesale values are preserved; retailer-adjusted values are explicitly identified as ElecMarket calculations.
 
-No credential is required for this public endpoint. It is not a supplier-account integration or a guaranteed service-level agreement. Provider documentation specifies a /price rate limit of two requests per minute and asks clients to honor Retry-After and cache results. Scale and availability arrangements must be assessed before commercial rollout. Do not assume other countries have Belgium's license: this adapter accepts BE only and fails closed if the expected response license changes.
+No credential is required for this public endpoint. It is not a supplier-account integration or a guaranteed service-level agreement. Provider documentation specifies a /price rate limit of two requests per minute and asks clients to honor Retry-After and cache results. Scale and availability arrangements must be assessed before commercial rollout. Do not assume other countries have Belgium's license: the adapter allowlists 15 current CC BY 4.0 zones and fails closed if the response license changes. See [European markets](EUROPEAN_MARKETS.md).
 
-The delivery date is interpreted in the bidding zone's local timezone by the provider. ElecMarket independently generates Brussels midnight-to-midnight UTC intervals and requires exact alignment. Only quarter-hour data from 1 October 2025 onward is accepted. Hourly historical curves are not interpolated into allegedly published quarter-hour prices.
+The delivery date is interpreted in the bidding zone's local timezone by the provider. ElecMarket independently generates midnight-to-midnight UTC intervals using the catalogue timezone and requires exact alignment. Dates from 1 October 2025 onward are supported. Switzerland has native hourly data: each published hourly value is held constant over four display quarters, explicitly labelled. Other connected zones require native quarter-hour values. Missing hourly data leaves all four corresponding display intervals missing.
 
 ## Availability contract
 
-`GET /api/prices?date=2026-09-07` returns:
+`GET /api/prices?date=2026-09-11&zone=DK1` returns (zone defaults to BE):
 
 - `status`: `available`, `partial`, `not_published`, `rate_limited` or `unavailable`.
-- `date`, `bidding_zone`, `timezone`, `interval_minutes`, `unit`.
+- `date`, `bidding_zone`, `timezone`, display `interval_minutes`, `native_interval_minutes`, native expected/available counts, and `unit`.
 - `expected_intervals` and `available_intervals` (92, 96 or 100 for a complete day).
 - `intervals`: UTC `start` and `price_eur_mwh`; unavailable values are null, never zero.
 - Source URL, attribution, response license, retrieval time and content-based snapshot ID.
 - `from_cache`, retry timing and, for cached checks, expiry metadata.
 
-The adapter rejects invalid units, duplicate/wrong-day/off-grid timestamps, nonnumeric/nonfinite prices and inconsistent arrays. Zero and negative prices are valid. The native quarter-hour requirement means missing intervals remain missing, including provider outages or delayed publication.
+The adapter rejects invalid units, duplicate/wrong-day/off-grid timestamps, nonnumeric/nonfinite prices and inconsistent arrays. Zero and negative prices are valid. The declared native-resolution requirement means missing intervals remain missing, including provider outages or delayed publication.
 
 For dates beyond tomorrow, no upstream request is made and availability is `not_published`. A 404 is likewise not a successful zero-price response. 429 responses honor numeric or HTTP-date Retry-After. Other network/protocol failures are shown as unavailable. None silently falls back to sample data.
 
@@ -29,7 +29,7 @@ For dates beyond tomorrow, no upstream request is made and availability is `not_
 
 ## Cache and refresh
 
-Successful curves are cached for 900 seconds; partial, empty and failed responses for 60 seconds, unless the provider requests a longer delay. A SQLite transaction reserves a minimum 31-second gap between uncached upstream calls across dates/processes sharing the database. Provider 429 cooldowns extend that gate. Separate databases/deployments behind one IP would need a shared distributed limiter.
+Successful curves are cached for 900 seconds; partial, empty and failed responses for 60 seconds, unless the provider requests a longer delay. A SQLite transaction reserves a minimum 31-second gap between uncached upstream calls across zones, dates and processes sharing the database. Cache keys include zone and date; snapshot hashes include zone and native resolution. Provider 429 cooldowns extend that gate. Separate databases/deployments behind one IP would need a shared distributed limiter.
 
 Expired cached values are not silently served as current after an upstream error. Prices do not become predictions when they are missing. The UI refreshes according to cache/retry timing while open; this release does not add a background cloud scheduler. A manual check respects the cache and cannot bypass the provider limit.
 

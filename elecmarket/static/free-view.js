@@ -3,7 +3,7 @@
   const $ = (id) => document.getElementById(id);
   const time = (stamp) =>
     new Date(stamp).toLocaleTimeString("en-GB", {
-      timeZone: "Europe/Brussels",
+      timeZone: market?.timezone || "Europe/Brussels",
       hour: "2-digit",
       minute: "2-digit",
       timeZoneName: "shortOffset",
@@ -60,7 +60,7 @@
       viewBox: "0 0 940 280",
       role: "group",
       "aria-label":
-        "Published quarter-hour prices. Use Tab to enter, then arrow keys to explore. Green marks the suggested charging window.",
+        "Price schedule on a 15-minute display grid. Use Tab to enter, then arrow keys to explore. Green marks the suggested charging window.",
     });
     for (const v of [...new Set([low, (low + high) / 2, high, 0])]) {
       chart.append(

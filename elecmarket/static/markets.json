@@ -1,0 +1,492 @@
+{
+  "checked_on": "2026-09-11",
+  "source": "https://api.energy-charts.info/",
+  "license": "CC BY 4.0",
+  "countries": [
+    {
+      "name": "Austria",
+      "code": "AT",
+      "zones": [
+        {
+          "code": "AT",
+          "label": "Austria",
+          "center": [
+            14,
+            47.7
+          ],
+          "connected": true,
+          "resolution_minutes": 15,
+          "timezone": "Europe/Vienna"
+        }
+      ],
+      "center": [
+        14,
+        47.7
+      ],
+      "zoom": 9
+    },
+    {
+      "name": "Belgium",
+      "code": "BE",
+      "zones": [
+        {
+          "code": "BE",
+          "label": "Belgium",
+          "center": [
+            4.6,
+            50.7
+          ],
+          "connected": true,
+          "resolution_minutes": 15,
+          "timezone": "Europe/Brussels"
+        }
+      ],
+      "center": [
+        4.6,
+        50.7
+      ],
+      "zoom": 12
+    },
+    {
+      "name": "Switzerland",
+      "code": "CH",
+      "zones": [
+        {
+          "code": "CH",
+          "label": "Switzerland",
+          "center": [
+            8.2,
+            46.8
+          ],
+          "connected": true,
+          "resolution_minutes": 60,
+          "timezone": "Europe/Zurich"
+        }
+      ],
+      "center": [
+        8.2,
+        46.8
+      ],
+      "zoom": 10
+    },
+    {
+      "name": "Czechia",
+      "code": "CZ",
+      "zones": [
+        {
+          "code": "CZ",
+          "label": "Czechia",
+          "center": [
+            15.4,
+            49.8
+          ],
+          "connected": true,
+          "resolution_minutes": 15,
+          "timezone": "Europe/Prague"
+        }
+      ],
+      "center": [
+        15.4,
+        49.8
+      ],
+      "zoom": 9
+    },
+    {
+      "name": "Germany",
+      "code": "DE",
+      "zones": [
+        {
+          "code": "DE-LU",
+          "label": "Germany / Luxembourg",
+          "center": [
+            10.4,
+            51.1
+          ],
+          "connected": true,
+          "resolution_minutes": 15,
+          "timezone": "Europe/Berlin"
+        }
+      ],
+      "center": [
+        10.4,
+        51.1
+      ],
+      "zoom": 5
+    },
+    {
+      "name": "Luxembourg",
+      "code": "LU",
+      "zones": [
+        {
+          "code": "DE-LU",
+          "label": "Germany / Luxembourg",
+          "center": [
+            6.1,
+            49.8
+          ],
+          "connected": true,
+          "resolution_minutes": 15,
+          "timezone": "Europe/Berlin"
+        }
+      ],
+      "center": [
+        6.1,
+        49.8
+      ],
+      "zoom": 16
+    },
+    {
+      "name": "France",
+      "code": "FR",
+      "zones": [
+        {
+          "code": "FR",
+          "label": "France",
+          "center": [
+            2.4,
+            46.5
+          ],
+          "connected": true,
+          "resolution_minutes": 15,
+          "timezone": "Europe/Paris"
+        }
+      ],
+      "center": [
+        2.4,
+        46.5
+      ],
+      "zoom": 5
+    },
+    {
+      "name": "Hungary",
+      "code": "HU",
+      "zones": [
+        {
+          "code": "HU",
+          "label": "Hungary",
+          "center": [
+            19.5,
+            47.2
+          ],
+          "connected": true,
+          "resolution_minutes": 15,
+          "timezone": "Europe/Budapest"
+        }
+      ],
+      "center": [
+        19.5,
+        47.2
+      ],
+      "zoom": 8
+    },
+    {
+      "name": "Netherlands",
+      "code": "NL",
+      "zones": [
+        {
+          "code": "NL",
+          "label": "Netherlands",
+          "center": [
+            5.4,
+            52.2
+          ],
+          "connected": true,
+          "resolution_minutes": 15,
+          "timezone": "Europe/Amsterdam"
+        }
+      ],
+      "center": [
+        5.4,
+        52.2
+      ],
+      "zoom": 10
+    },
+    {
+      "name": "Poland",
+      "code": "PL",
+      "zones": [
+        {
+          "code": "PL",
+          "label": "Poland",
+          "center": [
+            19,
+            52
+          ],
+          "connected": true,
+          "resolution_minutes": 15,
+          "timezone": "Europe/Warsaw"
+        }
+      ],
+      "center": [
+        19,
+        52
+      ],
+      "zoom": 5
+    },
+    {
+      "name": "Slovenia",
+      "code": "SI",
+      "zones": [
+        {
+          "code": "SI",
+          "label": "Slovenia",
+          "center": [
+            14.8,
+            46.1
+          ],
+          "connected": true,
+          "resolution_minutes": 15,
+          "timezone": "Europe/Ljubljana"
+        }
+      ],
+      "center": [
+        14.8,
+        46.1
+      ],
+      "zoom": 12
+    },
+    {
+      "name": "Denmark",
+      "code": "DK",
+      "zones": [
+        {
+          "code": "DK1",
+          "label": "West - Jutland and Funen",
+          "center": [
+            9.4,
+            56.1
+          ],
+          "connected": true,
+          "resolution_minutes": 15,
+          "timezone": "Europe/Copenhagen"
+        },
+        {
+          "code": "DK2",
+          "label": "East - Zealand and Bornholm",
+          "center": [
+            12,
+            55.5
+          ],
+          "connected": true,
+          "resolution_minutes": 15,
+          "timezone": "Europe/Copenhagen"
+        }
+      ],
+      "center": [
+        10.3,
+        56
+      ],
+      "zoom": 12
+    },
+    {
+      "name": "Norway",
+      "code": "NO",
+      "zones": [
+        {
+          "code": "NO1",
+          "label": "Eastern Norway",
+          "center": [
+            11,
+            60
+          ],
+          "connected": false,
+          "resolution_minutes": 15,
+          "timezone": "Europe/Oslo"
+        },
+        {
+          "code": "NO2",
+          "label": "Southwestern Norway",
+          "center": [
+            7,
+            58.8
+          ],
+          "connected": true,
+          "resolution_minutes": 15,
+          "timezone": "Europe/Oslo"
+        },
+        {
+          "code": "NO3",
+          "label": "Central Norway",
+          "center": [
+            11,
+            64
+          ],
+          "connected": false,
+          "resolution_minutes": 15,
+          "timezone": "Europe/Oslo"
+        },
+        {
+          "code": "NO4",
+          "label": "Northern Norway",
+          "center": [
+            20,
+            69
+          ],
+          "connected": false,
+          "resolution_minutes": 15,
+          "timezone": "Europe/Oslo"
+        },
+        {
+          "code": "NO5",
+          "label": "Western Norway",
+          "center": [
+            6,
+            61.2
+          ],
+          "connected": false,
+          "resolution_minutes": 15,
+          "timezone": "Europe/Oslo"
+        }
+      ],
+      "center": [
+        12,
+        64.5
+      ],
+      "zoom": 4
+    },
+    {
+      "name": "Sweden",
+      "code": "SE",
+      "zones": [
+        {
+          "code": "SE1",
+          "label": "Lulea / north",
+          "center": [
+            21,
+            67
+          ],
+          "connected": false,
+          "resolution_minutes": 15,
+          "timezone": "Europe/Stockholm"
+        },
+        {
+          "code": "SE2",
+          "label": "Sundsvall / north-central",
+          "center": [
+            17,
+            63
+          ],
+          "connected": false,
+          "resolution_minutes": 15,
+          "timezone": "Europe/Stockholm"
+        },
+        {
+          "code": "SE3",
+          "label": "Stockholm / south-central",
+          "center": [
+            15,
+            59.5
+          ],
+          "connected": false,
+          "resolution_minutes": 15,
+          "timezone": "Europe/Stockholm"
+        },
+        {
+          "code": "SE4",
+          "label": "Malmo / south",
+          "center": [
+            14,
+            56.4
+          ],
+          "connected": true,
+          "resolution_minutes": 15,
+          "timezone": "Europe/Stockholm"
+        }
+      ],
+      "center": [
+        17,
+        62
+      ],
+      "zoom": 4
+    },
+    {
+      "name": "Italy",
+      "code": "IT",
+      "zones": [
+        {
+          "code": "IT-North",
+          "label": "North",
+          "center": [
+            10,
+            45.5
+          ],
+          "connected": true,
+          "resolution_minutes": 15,
+          "timezone": "Europe/Rome"
+        },
+        {
+          "code": "IT-Centre-North",
+          "label": "Centre North",
+          "center": [
+            11.5,
+            43.6
+          ],
+          "connected": false,
+          "resolution_minutes": 15,
+          "timezone": "Europe/Rome"
+        },
+        {
+          "code": "IT-Centre-South",
+          "label": "Centre South",
+          "center": [
+            13,
+            42
+          ],
+          "connected": false,
+          "resolution_minutes": 15,
+          "timezone": "Europe/Rome"
+        },
+        {
+          "code": "IT-South",
+          "label": "South",
+          "center": [
+            16,
+            41
+          ],
+          "connected": false,
+          "resolution_minutes": 15,
+          "timezone": "Europe/Rome"
+        },
+        {
+          "code": "IT-Calabria",
+          "label": "Calabria",
+          "center": [
+            16.3,
+            39
+          ],
+          "connected": false,
+          "resolution_minutes": 15,
+          "timezone": "Europe/Rome"
+        },
+        {
+          "code": "IT-Sicily",
+          "label": "Sicily",
+          "center": [
+            14,
+            37.5
+          ],
+          "connected": false,
+          "resolution_minutes": 15,
+          "timezone": "Europe/Rome"
+        },
+        {
+          "code": "IT-Sardinia",
+          "label": "Sardinia",
+          "center": [
+            9,
+            40
+          ],
+          "connected": false,
+          "resolution_minutes": 15,
+          "timezone": "Europe/Rome"
+        }
+      ],
+      "center": [
+        12.5,
+        42
+      ],
+      "zoom": 6,
+      "note": "This is the North zonal wholesale price, not the national PUN Index GME. A retail contract may follow a different index."
+    }
+  ]
+}

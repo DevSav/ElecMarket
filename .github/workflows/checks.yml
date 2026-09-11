@@ -17,4 +17,6 @@ jobs:
           node --check elecmarket/static/welcome.js
           node --check elecmarket/static/europe-map.js
           node --check elecmarket/static/free-view.js
+          node --check elecmarket/static/map-navigation.js
           node --test tests/charge-window.test.cjs
+          node --test tests/map-navigation.test.cjs
