@@ -110,13 +110,19 @@ def test_import_provenance_and_alignment():
 
 def test_api_persistence_export_and_errors(tmp_path,monkeypatch):
     monkeypatch.setenv("ELECMARKET_DB",str(tmp_path/"plans.db"))
+    from elecmarket import service, prices
+    from elecmarket.models import day_starts
+    def published(day):
+        starts = day_starts(day)
+        return prices.normalize(day, {"unix_seconds": [int(t.timestamp()) for t in starts], "price": [100] * len(starts), "unit": "EUR/MWh", "license_info": "CC BY 4.0"}, datetime.now(timezone.utc))
+    monkeypatch.setattr(service, "get_prices", published)
     with TestClient(app) as client:
         assert client.get("/").status_code==200
         assert client.get("/api/health").json()["status"]=="ok"
         response=client.post("/api/plans",json={})
         assert response.status_code==201,response.text
         plan=response.json()
-        assert plan["source"]["kind"]=="demo"
+        assert plan["source"]["kind"]=="published"
         assert client.get(f"/api/plans/{plan['id']}").json()==plan
         assert "grid_import_kw" in client.get(f"/api/plans/{plan['id']}/csv").text
         inputs=client.get(f"/api/plans/{plan['id']}/inputs").json()

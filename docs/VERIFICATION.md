@@ -45,3 +45,14 @@ The obsolete sibling AthensBabyyy clone was removed after verifying its exact wo
 
 - Full-precision prefilled contract successfully created live-price plan `6dcb31aa-f05c-4db5-a480-91dd22a4d202` locally, with no browser validation or API errors.
 - Version 0.3.0 wheel built successfully; European map assets were present and the old worldwide asset was absent.
+
+
+## Free-first release verification (11 September 2026)
+
+- 51 Python tests passed, including published-default API persistence, demo rejection, missing-price blocking for fixed contracts and check-again guidance.
+- Four JavaScript timing tests passed: contiguous negative-price windows, elapsed-slot exclusion, hourly aggregation, invalid/incomplete data and both DST transitions. JavaScript syntax checks passed.
+- Browser checked at desktop and 390 px mobile: no page overflow or browser errors. Actual Belgian feed returned 96 published intervals; duration and hourly-billing controls updated the recommendation and chart. The full table contained 96 rows.
+- Real published-price API plan returned HTTP 201 with 96 schedule intervals and published source provenance.
+- Missing/future date showed a Brussels-time check-again message and disabled both submit buttons; no demonstration fallback. Provider-unavailable state was also observed before enabling local server network access.
+- Screenshots are local ignored artifacts: free-live.png, free-mobile.png and free-unpublished.png. Mobile graph was subsequently made horizontally scrollable to keep labels and touch targets readable.
+- Contract upload, payments, business planning and trading execution remain planned, not implemented.

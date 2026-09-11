@@ -22,6 +22,6 @@ Other suppliers and contract versions still use verified interval templates wher
 
 ## Low-input price exploration
 
-Selecting a Belgian region first opens published wholesale prices, with today/tomorrow choices and interactive hourly-average bars. No supplier, home equipment or tariff entry is required. Users can inspect cheap wholesale periods and then choose to personalise a home plan. The view explicitly distinguishes wholesale from retail prices and cautions that fixed/time-band contracts can have different cheap times. It does not generate a household cost or savings claim from wholesale data alone.
+Selecting a Belgian region first opens published wholesale prices, with today/tomorrow choices and an interactive quarter-hour graph and duration/availability-based charging recommendations. No supplier, home equipment or tariff entry is required. Users can inspect cheap wholesale periods and then choose to personalise a home plan. The view explicitly distinguishes wholesale from retail prices and cautions that fixed/time-band contracts can have different cheap times. It does not generate a household cost or savings claim from wholesale data alone.
 
 Personalisation reuses saved equipment, priority and compatible contract details from this browser. Region changes do not reuse an old region's tariff. The exact Luminus prefill replaces manual formula entry with grid-operator selection. Contract confirmation is still required.

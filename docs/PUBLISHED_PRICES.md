@@ -50,11 +50,11 @@ Import and export formulas are independent. Export revenue can become negative u
 
 ## Planning and replay
 
-The UI selects published mode by default. API clients must send `price_mode: "published"`; legacy default `demo` preserves existing sample/import workflows. When both import and export are fixed, published mode uses the supplied contract values without fetching wholesale data, even for future days.
+The UI and API default to published mode. The API rejects demo requests. Every product plan, including fixed contracts, requires the complete published day. Fixed retail rates stay constant after this availability check. Unavailable responses include `check_again_at` in Brussels time: normally 14:00 on the preceding day, or a later retry when publication is delayed. This is guidance, not a guaranteed provider deadline. [ENGIE publication guidance](https://www.engie.be/nl/dynamic-tarief/dagelijks-gebruik/).
 
 With a dynamic side, a plan requires complete published prices. `price_snapshot_id` can bind a request to the preview: a revised available curve returns 409 and asks the user to refresh. Partial/unpublished curves return 409; provider failures return 503. No solver is called for an incomplete curve.
 
-Imported load/solar profiles can be combined with published prices. Imported price columns are ignored in published mode and remain authoritative in sample/imported mode. Without imports, household load and solar are still illustrative and labeled that way in the plan.
+Imported load/solar profiles can be combined with published prices. Imported price columns are ignored by the product API; original price replay is an offline research operation. Without imports, household load and solar are still illustrative and labeled that way in the plan.
 
 The saved plan includes both resolved retail intervals and the exact `market_prices` snapshot, including raw EUR/MWh values and provenance. The existing replay script uses those stored values and does not refetch a revised curve.
 

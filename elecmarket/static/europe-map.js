@@ -94,10 +94,10 @@ window.createEuropeMap = function (selectRegion) {
         ctx.shadowBlur = 14;
         ctx.shadowOffsetY = 7;
       }
-      ctx.fillStyle = active ? "#ffe44b" : supported ? "#a8d9a0" : "#e5eae0";
+      ctx.fillStyle = active ? "#6ecb88" : supported ? "#a8d9a0" : "#e5eae0";
       ctx.fill(path, "evenodd");
       ctx.shadowColor = "transparent";
-      ctx.strokeStyle = active ? "#b9a020" : supported ? "#548663" : "#a9b9ab";
+      ctx.strokeStyle = active ? "#237844" : supported ? "#548663" : "#a9b9ab";
       ctx.lineWidth = active ? 1.6 : 1;
       ctx.stroke(path);
       ctx.restore();

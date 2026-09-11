@@ -50,6 +50,9 @@ try {
     goal.checked = true;
   }
 } catch {}
+$("price-mode").value = "published";
+const requestedDay = new URLSearchParams(location.search).get("date");
+if (/^20\d{2}-\d{2}-\d{2}$/.test(requestedDay || "")) $("date").value = requestedDay;
 function sync() {
   const validity = $("rate-valid-until").value;
   $("rate-provenance").textContent = validity
@@ -457,12 +460,7 @@ $("clear-import").addEventListener("click", () => {
   }
 });
 
-function needsPublished() {
-  return (
-    $("price-mode").value === "published" &&
-    ($("tariff").value === "dynamic" || $("export-kind").value === "dynamic")
-  );
-}
+function needsPublished() { return true; }
 
 function updateSourceBanner() {
   const profiles = imported
@@ -486,7 +484,7 @@ function updatePlanButtons() {
   for (const button of form.querySelectorAll("button[type=submit]")) {
     button.disabled = planning || blocked;
     button.title = blocked
-      ? "A complete published price schedule is required. Check the price panel or explicitly choose sample mode."
+      ? "A complete published price schedule is required. Check the price panel for when to return."
       : "";
   }
 }
@@ -526,19 +524,6 @@ function renderPrices() {
   $("price-details").hidden = true;
   $("price-coverage").textContent = "";
   $("price-retrieved").textContent = "";
-  if (!enabled) {
-    $("price-badge").textContent =
-      $("price-mode").value === "published"
-        ? "Fixed contract"
-        : imported
-          ? "Imported prices"
-          : "Sample mode";
-    $("price-message").textContent =
-      $("price-mode").value === "published"
-        ? "Your import and export rates are fixed. The planner uses your contract rates without fetching wholesale prices."
-        : "Published prices are not used in this mode. Select published Belgian prices to connect the feed.";
-    return;
-  }
   if (!marketDay || marketDay.date !== $("date").value) {
     $("price-badge").textContent = "Checking";
     $("price-message").textContent =

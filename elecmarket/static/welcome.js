@@ -138,9 +138,11 @@
     const version = ++quickVersion;
     $("quick-status").textContent = "Checking published prices...";
     $("quick-window").textContent = "";
-    $("quick-bars").hidden = true;
+    window.freeView.clear();
     $("quick-readout").textContent = "";
     $("quick-refresh").disabled = true;
+    $("personalize").disabled = true;
+    $("personal-setup").hidden = true;
     try {
       const response = await fetch(
         `/api/prices?date=${encodeURIComponent($("quick-day").value)}`,
@@ -151,49 +153,8 @@
       if (version !== quickVersion) return;
       $("quick-status").textContent = data.message;
       if (data.status !== "available") return;
-      const hours = [];
-      for (let i = 0; i < data.intervals.length; i += 4) {
-        const points = data.intervals.slice(i, i + 4);
-        if (points.length !== 4 || points.some((p) => p.price_eur_mwh === null))
-          throw Error("The price day contains an incomplete hour.");
-        hours.push({
-          start: points[0].start,
-          price: points.reduce((a, p) => a + p.price_eur_mwh, 0) / 4000,
-        });
-      }
-      const best = hours.reduce((a, b) => (a.price <= b.price ? a : b));
-      const time = (s) =>
-        new Date(s).toLocaleTimeString("en-GB", {
-          timeZone: "Europe/Brussels",
-          hour: "2-digit",
-          minute: "2-digit",
-          timeZoneName: "shortOffset",
-        });
-      $("quick-window").textContent =
-        `Lowest hourly average: ${time(best.start)} · ${best.price.toFixed(3)} EUR/kWh wholesale`;
-      const lo = Math.min(...hours.map((h) => h.price)),
-        hi = Math.max(...hours.map((h) => h.price));
-      $("quick-bars").replaceChildren(
-        ...hours.map((h) => {
-          const b = document.createElement("button");
-          b.type = "button";
-          if (h.price === lo) b.className = "cheap";
-          const label = `${time(h.start)}: ${h.price.toFixed(4)} EUR/kWh wholesale`;
-          b.setAttribute("aria-label", label);
-          b.title = label;
-          const space = document.createElement("span");
-          space.style.height = `${hi === lo ? 40 : 15 + (65 * (hi - h.price)) / (hi - lo)}%`;
-          b.append(space);
-          for (const event of ["pointerenter", "focus", "click"])
-            b.addEventListener(event, () => {
-              $("quick-readout").textContent = label;
-            });
-          return b;
-        }),
-      );
-      $("quick-bars").hidden = false;
-      $("quick-readout").textContent =
-        "Hover or tap an hour to inspect its price. Bar heights show relative prices, not consumption.";
+      $("personalize").disabled = false;
+      window.freeView.show(data);
     } catch (e) {
       if (version === quickVersion) $("quick-status").textContent = e.message;
     } finally {
@@ -368,7 +329,7 @@
         : kind === "variable"
           ? "Enter the applicable rate for this day. Monthly or quarterly variable contracts do not track each day-ahead interval. Future index values may not be final."
           : kind === "tou"
-            ? "Time-band contracts need an explicit interval-price schedule. Use My planner → sample / imported prices and import your complete contract schedule. Guided time-band setup is not supported yet."
+            ? "Time-band contracts require a separate tariff schedule. Guided time-band planning is not supported yet; use the free chart only as a wholesale market reference."
             : "A constant buying rate has no cheaper buying interval by itself. Solar, export and peak constraints can still affect the plan.";
   }
   $("buy-kind").addEventListener("change", kindChanged);
@@ -423,7 +384,7 @@
         "elecmarket-home-v1",
         JSON.stringify({ ...existing, ...saved }),
       );
-      location.href = "/planner";
+      location.href = `/planner?date=${encodeURIComponent($("quick-day").value)}`;
     } catch {
       $("contract-note").textContent =
         "Your browser blocked saving the setup. Allow local storage to continue, or open My planner and enter the details there.";

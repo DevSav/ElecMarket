@@ -26,7 +26,7 @@ Imported intervals override sample load/solar profiles. Physical controls still 
 
 In **Published Belgian day-ahead prices** mode, imported price columns are replaced with published wholesale prices converted using your contract settings. In **Sample / imported interval prices** mode, imported prices are used as supplied. The original full-interval schema remains required in both modes. `issued_at` refers to the imported household forecasts; the published curve has separate retrieval provenance and does not invent a publication timestamp.
 
-API: add `household` to the JSON and POST `/api/plans`. Set `price_mode` to `published` to replace imported prices with the feed; the API default is `demo`, which preserves imported prices. See `/docs` for the full schema. Inspect `/api/plans/{id}/inputs` and export `/api/plans/{id}/csv`. Published plans include `market_prices` in their input snapshot with original EUR/MWh values, license and retrieval metadata.
+API: add `household` to the JSON and POST `/api/plans`. The API defaults to `published` and replaces imported prices with the feed. Demo requests are rejected. See `/docs` for the full schema. Inspect `/api/plans/{id}/inputs` and export `/api/plans/{id}/csv`. Published plans include `market_prices` in their input snapshot with original EUR/MWh values, license and retrieval metadata.
 
 Saved bundles are audit artifacts. Exporting demo intervals does not turn them into observations. Historical actual load/PV must not masquerade as archived forecasts in performance evaluation.
 

@@ -97,7 +97,7 @@ class Interval(Model):
 
 class PlanRequest(Model):
     household: Household = Field(default_factory=Household)
-    price_mode: Literal["demo", "published"] = "demo"
+    price_mode: Literal["demo", "published"] = "published"
     price_snapshot_id: Optional[str] = Field(default=None, pattern=r"^[a-f0-9]{64}$")
     intervals: Optional[list[Interval]] = None
     source_name: str = Field(default="", max_length=200)

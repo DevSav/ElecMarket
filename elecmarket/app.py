@@ -68,6 +68,8 @@ def published_prices(delivery_date: Date = Query(alias="date")):
 
 @app.post("/api/plans", status_code=201)
 def create_plan(request: PlanRequest):
+    if request.price_mode != "published":
+        raise HTTPException(422, "Plans require a complete published price day. Sample prices cannot be used to calculate a plan.")
     if not SOLVER_SLOTS.acquire(blocking=False):
         raise HTTPException(429, "Planner is busy. Try again shortly.")
     try:

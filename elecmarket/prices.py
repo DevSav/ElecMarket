@@ -38,7 +38,14 @@ def source_url(day):
 
 def empty_day(day, status, message, retry=60):
     starts = day_starts(day)
+    check_again = None
+    if status != "available":
+        now = utc_now().astimezone(ZoneInfo("Europe/Brussels"))
+        publication = datetime.combine(day-timedelta(days=1), datetime.min.time(), ZoneInfo("Europe/Brussels")).replace(hour=14)
+        check_again = publication if status in ("not_published", "partial") and publication > now else now+timedelta(seconds=max(retry,900))
+        message += f" Check again on {check_again:%d %b at %H:%M} Brussels time. Tomorrow's prices are normally available around 14:00; publication can be delayed."
     return {"date":day.isoformat(), "bidding_zone":"BE", "timezone":"Europe/Brussels",
+        "check_again_at":check_again.isoformat() if check_again else None,
         "status":status, "message":message, "provider":PROVIDER, "source_name":SOURCE,
         "source_url":source_url(day), "attribution":ATTRIBUTION,
         "license_info":None, "license_url":"https://creativecommons.org/licenses/by/4.0/",

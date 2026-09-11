@@ -20,17 +20,11 @@ def build_plan(request: PlanRequest) -> dict:
               "issued_at":request.issued_at.isoformat() if request.issued_at else None}
     tariff = request.household.tariff
     if request.price_mode=="published":
-        if tariff.kind=="fixed" and tariff.export_kind=="fixed":
-            # Fixed contracts need no wholesale feed at all, including beyond tomorrow.
-            rows = [row.model_copy(update={"import_eur_kwh":tariff.fixed_import_eur_kwh,
-                                           "export_eur_kwh":tariff.export_eur_kwh}) for row in rows]
-            source.update(kind="contract",name="User-supplied fixed import/export contract rates")
-        else:
-            market = get_prices(request.household.date)
-            if request.price_snapshot_id and market.get("snapshot_id") != request.price_snapshot_id and market["status"]=="available":
-                raise PriceError("Published prices changed since your preview. Refresh the price panel and create a new plan.",409)
-            rows = apply_published(rows,tariff,market)
-            source.update(kind="published",name=market["source_name"],market=market)
+        market = get_prices(request.household.date)
+        if request.price_snapshot_id and market.get("snapshot_id") != request.price_snapshot_id and market["status"]=="available":
+            raise PriceError("Published prices changed since your preview. Refresh the price panel and create a new plan.",409)
+        rows = apply_published(rows,tariff,market)
+        source.update(kind="contract" if tariff.kind=="fixed" and tariff.export_kind=="fixed" else "published",name=market["source_name"],market=market)
         source["profiles"] = "imported" if request.intervals is not None else "illustrative"
         source["profile_source_name"] = request.source_name if request.intervals is not None else "Illustrative household load and solar"
     result = optimize(request.household, rows)

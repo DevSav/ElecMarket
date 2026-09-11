@@ -233,11 +233,28 @@ def test_missing_prices_never_reach_solver(isolated,monkeypatch):
         with connection() as db:assert db.execute("SELECT COUNT(*) FROM plans").fetchone()[0]==0
 
 
-def test_fixed_contract_needs_no_feed_even_beyond_tomorrow(isolated):
+def test_fixed_contract_also_requires_published_day(isolated, monkeypatch):
+    def forbid_solver(*args, **kwargs): raise AssertionError("Unpublished prices must block every plan")
+    monkeypatch.setattr(service, "optimize", forbid_solver)
     request=PlanRequest(household=Household(date=date(2026,10,1),tariff={"kind":"fixed"}),price_mode="published")
-    plan=service.build_plan(request)["result"]
-    assert plan["source"]["kind"]=="contract"
-    assert all(r["import_eur_kwh"]==0.3 for r in plan["schedule"])
+    with pytest.raises(PriceError): service.build_plan(request)
+
+
+def test_api_rejects_demo_bypass(isolated):
+    with TestClient(app) as client:
+        response = client.post("/api/plans", json={"price_mode": "demo"})
+        assert response.status_code == 422
+        assert "published" in response.json()["detail"]
+
+
+def test_retry_guidance_before_and_after_publication(isolated, monkeypatch):
+    monkeypatch.setattr(prices, "utc_now", lambda: datetime(2026, 9, 6, 10, tzinfo=timezone.utc))
+    result = prices.empty_day(DAY, "not_published", "Waiting.")
+    assert result["check_again_at"] == "2026-09-06T14:00:00+02:00"
+    monkeypatch.setattr(prices, "utc_now", lambda: NOW)
+    result = prices.empty_day(DAY, "not_published", "Waiting.")
+    assert result["check_again_at"] == "2026-09-06T16:15:00+02:00"
+    assert "can be delayed" in result["message"]
 
 
 def test_imported_profiles_can_use_published_prices(isolated,monkeypatch):

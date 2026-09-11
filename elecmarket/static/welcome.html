@@ -8,13 +8,15 @@
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="/static/welcome.css" />
     <script src="/static/europe-map.js" defer></script>
+    <script src="/static/charge-window.js" defer></script>
+    <script src="/static/free-view.js" defer></script>
     <script src="/static/welcome.js" defer></script>
   </head>
   <body>
     <header>
       <a class="brand" href="/">ϟ elecmarket<span>.</span></a
       ><span class="edition">EUROPE / FIRST CHAPTER</span
-      ><a href="/planner" class="quiet">My planner ↗</a>
+      ><a href="/planner" class="quiet">Detailed planner preview ↗</a>
     </header>
     <main>
       <section class="explore" id="explore" aria-labelledby="location-title">
@@ -72,43 +74,146 @@
           <h1 id="setup-title" tabindex="-1">
             Energy, on <em>your terms.</em>
           </h1>
-          <p>A few details. A plan that fits your life.</p>
+          <p>Good timing starts here. No account. No contract upload.</p>
         </div>
         <div class="quick-market" id="quick-market">
-          <p class="eyebrow">NO CONTRACT DETAILS NEEDED</p>
-          <h2>Your next good energy window.</h2>
-          <p class="hint">
-            Explore published Belgian wholesale prices first. These are market
-            prices, not your final household rate. Fixed and time-band contracts
-            may have different cheap times.
+          <div class="market-top">
+            <span class="free-badge">EVERYDAY ENERGY / FREE</span
+            ><label>Delivery day<select id="quick-day"></select></label>
+          </div>
+          <h2>A little timing.<br />A better energy day.</h2>
+          <p class="market-intro">
+            Find a lower-price window for your car, battery or everyday
+            appliances.
           </p>
-          <label>Delivery day<select id="quick-day"></select></label>
           <p id="quick-status" role="status">Checking published prices...</p>
-          <strong id="quick-window"></strong>
-          <div
-            id="quick-bars"
-            class="price-bars"
-            aria-label="Hourly average wholesale prices"
-            hidden
-          ></div>
-          <p id="quick-readout" class="hint" aria-live="polite"></p>
+          <div id="free-content" hidden>
+            <div class="timing-layout">
+              <div class="window-card">
+                <p class="eyebrow">YOUR LOWEST-PRICE AVAILABLE WINDOW</p>
+                <strong id="quick-window"></strong>
+                <p id="window-detail"></p>
+                <span class="window-orbit" aria-hidden="true">&#x2197;</span>
+              </div>
+              <div class="timing-controls">
+                <h3>Make time for your energy.</h3>
+                <label
+                  >How long do you need?<select id="charge-duration">
+                    <option value="30">30 minutes</option>
+                    <option value="60">1 hour</option>
+                    <option value="120" selected>2 hours</option>
+                    <option value="240">4 hours</option>
+                    <option value="360">6 hours</option>
+                  </select></label
+                >
+                <div class="two">
+                  <label>Available from<select id="charge-from"></select></label
+                  ><label>Finish by<select id="charge-until"></select></label>
+                </div>
+                <label
+                  >Your dynamic billing interval<select id="charge-billing">
+                    <option value="15">15 minutes / market view</option>
+                    <option value="60">Hourly</option>
+                  </select></label
+                >
+              </div>
+            </div>
+            <div class="chart-heading">
+              <div>
+                <p class="eyebrow">THE DAY AT A GLANCE</p>
+                <h3>Follow the price, not the guesswork.</h3>
+              </div>
+              <span>Wholesale &middot; EUR/kWh</span>
+            </div>
+            <div id="price-stats" class="price-stats"></div>
+            <div
+              id="quick-bars"
+              class="market-chart"
+              aria-label="Interactive quarter-hour price chart"
+            ></div>
+            <p id="quick-readout" class="chart-readout" aria-live="polite">
+              Hover, tap or focus a point to explore.
+            </p>
+            <details class="price-table">
+              <summary>See every 15-minute price</summary>
+              <div class="table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Brussels time</th>
+                      <th>Wholesale EUR/kWh</th>
+                    </tr>
+                  </thead>
+                  <tbody id="price-rows"></tbody>
+                </table>
+              </div>
+            </details>
+          </div>
+          <p class="hint">
+            For dynamic tariffs, a constant positive multiplier and constant
+            adder preserve the cheapest-time order. Hourly billing can change
+            it. Fixed and time-band tariffs may have different cheap times.
+            Battery losses, wear, solar and export need a personalised plan.
+            This window assumes steady power for the selected duration, within
+            this day; elapsed intervals are excluded.
+          </p>
           <div class="market-actions">
-            <button type="button" id="personalize" class="primary">
-              Personalise my home plan →</button
-            ><button type="button" id="quick-refresh" class="quiet">
-              Refresh prices
+            <button type="button" id="quick-refresh" class="quiet">
+              Refresh published prices &#x21bb;</button
+            ><button type="button" id="personalize" class="primary" disabled>
+              Explore my detailed plan &#x2192;
             </button>
           </div>
           <p class="hint">
-            Hourly averages of the quarter-hour market feed. Negative prices are
-            preserved. Source:
+            Published quarter-hour data:
             <a href="https://api.energy-charts.info/"
               >Energy-Charts / Bundesnetzagentur | SMARD.de</a
             >,
             <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a
-            >. Personalised costs require your actual contract.
+            >. Market prices exclude your supplier's charges and taxes. No
+            estimated savings or device control.
           </p>
         </div>
+        <section class="next-chapter" aria-labelledby="next-title">
+          <p class="eyebrow">START SIMPLE. GROW WITH YOUR ENERGY.</p>
+          <h2 id="next-title">
+            One home today.<br />More possibilities tomorrow.
+          </h2>
+          <div class="future-grid">
+            <article>
+              <span class="chapter-number">01 / AVAILABLE</span>
+              <h3>Everyday timing.</h3>
+              <p>
+                Published prices. Clear graphs. A charging window that fits your
+                day.
+              </p>
+              <span class="feature-status">Free, by default</span>
+            </article>
+            <article>
+              <span class="chapter-number">02 / PLANNED</span>
+              <h3>Your home, understood.</h3>
+              <p>
+                Upload your contract, review extracted details, and bring solar,
+                storage and your car into one personalised plan.
+              </p>
+              <span class="feature-status"
+                >Detailed planner preview available above. Upload and paid
+                offering planned; pricing undecided.</span
+              >
+            </article>
+            <article>
+              <span class="chapter-number">03 / FUTURE</span>
+              <h3>Energy at scale.</h3>
+              <p>
+                Businesses: multiple sites, demand and contract constraints.
+                Trading: probabilistic forecasts, risk limits and market access.
+              </p>
+              <span class="feature-status"
+                >Separate products to validate. No live trading.</span
+              >
+            </article>
+          </div>
+        </section>
         <div class="setup-grid" id="personal-setup" hidden>
           <aside class="steps">
             <span class="active">01 &nbsp; Your situation</span
@@ -120,6 +225,11 @@
             </p>
           </aside>
           <form id="onboarding">
+            <p class="hint">
+              Only looking for cheap times? The price chart above needs no
+              contract formula. These details are for estimating costs and
+              deciding when storage or export is worthwhile.
+            </p>
             <fieldset>
               <legend>What brings you here?</legend>
               <div class="choice-grid">
@@ -384,7 +494,7 @@
                 >
               </fieldset>
               <button type="submit" class="primary" id="continue">
-                Build my tomorrow <span>→</span>
+                Open my detailed planner <span>→</span>
               </button>
               <p class="hint">
                 Your setup is saved in this browser. Load and solar profiles

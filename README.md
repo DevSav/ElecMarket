@@ -23,7 +23,7 @@ On macOS/Linux use `.venv/bin/python`. Run tests with `python -m pytest -q` in t
 - Light interface matching the planner, interactive price exploration without a contract form, and optional personalised setup.
 - Dated Luminus September 2026 Flemish contract prefill with eight grid operators, provenance and backend expiry enforcement; see [tariff coverage](docs/TARIFF_PREFILLS.md).
 
-- Europe-focused map with capped dragging, zoom/reset, raised yellow country highlights and accessible location selection.
+- Europe-focused map with capped dragging, zoom/reset, raised green country highlights and accessible location selection.
 - Guided household/export setup: regional supplier directory, plan name/version, contract rates, equipment ownership and priorities.
 - Independent hourly or quarter-hour buying/export settlement, including DST, and a lowest-price-hour recommendation.
 
@@ -35,7 +35,7 @@ On macOS/Linux use `.venv/bin/python`. Run tests with `python -m pytest -q` in t
 - All-in fixed/dynamic interval prices, separate export prices and optional marginal peak cost.
 - Published Belgian day-ahead prices from Energy-Charts/SMARD, fetched automatically by the UI with coverage, source, timestamp and license. No API key is needed for the public feed.
 - Configurable import/export multipliers and adders; complete price snapshots saved with plans. Missing or failed live feeds never silently become sample prices.
-- Explicit sample data or imported JSON with strict alignment and issue-time metadata.
+- Illustrative load/solar profiles or imported JSON with strict alignment and issue-time metadata. Product plans always require published prices.
 - Cost breakdown, feasible comparison, chart, exact table and CSV export.
 - SQLite saved plans, UUID URLs, input hashes, engine version and reproducible inputs.
 - Offline seasonal and Ridge load forecasters with walk-forward evaluation; no customer accuracy claims.
@@ -52,13 +52,13 @@ On macOS/Linux use `.venv/bin/python`. Run tests with `python -m pytest -q` in t
 | Tariff   | Supplier, plan, contract month, fixed/dynamic, buying/export billing intervals, multipliers and adders, peak already reached, marginal peak coefficient |
 | Data     | Source, issue time, full quarter-hour load/PV forecasts and all-in prices                                                                               |
 
-Model names are labels, not hardware integrations. Illustrative profiles are not manufacturer-certified specifications. Use installer-confirmed AC power and operating limits. Imported values replace generated profiles. In published-price mode their price columns are replaced with the fetched curve and your tariff settings; in sample/imported mode their original all-in prices are used.
+Model names are labels, not hardware integrations. Illustrative profiles are not manufacturer-certified specifications. Use installer-confirmed AC power and operating limits. Imported values replace generated profiles. Their price columns are replaced with the published curve and your tariff settings. Offline research scripts can still use explicit demonstration prices.
 
 ## Published prices
 
-The UI defaults to **Published Belgian day-ahead prices**. It checks the selected day and enables planning only when the full 92/96/100-interval curve is available. The panel shows wholesale and calculated retail prices. If tomorrow is not published yet, wait for publication, select today, or explicitly choose sample mode. Fixed import and fixed export contracts use the entered rates without a network request.
+The UI defaults to **Published Belgian day-ahead prices**. It checks the selected day and enables planning only when the full 92/96/100-interval curve is available. The panel shows wholesale and calculated retail prices. If prices are missing, planning is disabled and the page gives a Brussels-time check-again date. This rule also applies to fixed contracts; their retail rate remains constant.
 
-`GET /api/prices?date=2026-09-07` returns coverage, availability, intervals and provenance. `POST /api/plans` accepts `price_mode: "published"` and optionally `price_snapshot_id` from the preview. The API retains `price_mode: "demo"` as its backward-compatible default; select published mode explicitly in API clients.
+`GET /api/prices?date=2026-09-07` returns coverage, availability, intervals and provenance. `POST /api/plans` accepts `price_mode: "published"` and optionally `price_snapshot_id` from the preview. The API defaults to published mode and rejects `price_mode: "demo"`. Offline examples remain available for research.
 
 Load and solar remain illustrative unless imported. Public price access does not automatically supply a verified supplier contract or household forecast. See [the feed and tariff contract](docs/PUBLISHED_PRICES.md).
 
@@ -92,3 +92,9 @@ docs/             Commercial and technical decisions
 ```
 
 Licensing of the product code remains the repository owner's decision. Geographic data has separate attribution and licensing, documented in [coverage](docs/CONTRACTS_AND_COVERAGE.md).
+
+## Free-first experience
+
+After selecting a Belgian region, explore an interactive quarter-hour graph and find a contiguous charging window. Choose duration, availability and dynamic billing interval; no supplier formula or account is needed. Elapsed slots are excluded. The graph includes negative prices, a zero baseline, keyboard inspection and a full table. Recommendations assume steady power and are wholesale timing advice, not savings or battery arbitrage calculations.
+
+Detailed optimisation remains an optional advisory preview. Contract upload and a possible paid household offering are planned; there is no paywall, upload processing or payment collection. See [contract upload](docs/CONTRACT_UPLOAD.md) and [product direction](docs/PRODUCT_DIRECTION.md).
