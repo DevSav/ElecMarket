@@ -64,6 +64,22 @@ def test_entsoe_xml_is_normalized_to_market_grid(monkeypatch):
     assert partial['intervals'][0]['price_eur_mwh'] == 10.5
 
 
+def test_entsoe_sparse_positions_carry_forward_repeated_price():
+    xml = b'''<Publication_MarketDocument xmlns="urn:iec62325.351:tc57wg16:451-3:publicationdocument:7:3">
+      <TimeSeries><Period>
+        <timeInterval><start>2026-09-13T22:00Z</start><end>2026-09-14T22:00Z</end></timeInterval>
+        <resolution>PT15M</resolution>
+        <Point><position>1</position><price.amount>218.18</price.amount></Point>
+        <Point><position>2</position><price.amount>216.18</price.amount></Point>
+        <Point><position>3</position><price.amount>215.5</price.amount></Point>
+        <Point><position>5</position><price.amount>212.5</price.amount></Point>
+      </Period></TimeSeries>
+    </Publication_MarketDocument>'''
+    parsed = prices.parse_entsoe_price_xml(xml, date(2026, 9, 14), 'PT')
+    assert parsed['price'][:5] == [218.18, 216.18, 215.5, 215.5, 212.5]
+    assert parsed['unix_seconds'][0] == int(day_starts(date(2026, 9, 14), 'Europe/Lisbon')[0].timestamp())
+
+
 def test_all_supported_zones_use_entsoe():
     assert all(prices.provider_for(zone) == prices.ENTSOE for zone in ZONES)
     assert all('eic' in zone for country in CATALOGUE['countries'] for zone in country['zones'] if zone['connected'])

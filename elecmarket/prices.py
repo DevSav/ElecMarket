@@ -144,33 +144,57 @@ def parse_entsoe_price_xml(body, day, zone):
     root = ET.fromstring(body)
     if root.tag.endswith("Acknowledgement_MarketDocument"):
         return {"unix_seconds": [], "price": [], "unit": "EUR/MWh", "license_info": "CC BY 4.0 via ENTSO-E Transparency Platform open data list"}
-    points = {}
+    area = market_zone(zone)
+    stride = area["resolution_minutes"] // 15
+    expected = day_starts(day, area["timezone"])[::stride]
+    prices = []
     for period in [el for el in root.iter() if el.tag.endswith("Period")]:
         start_el = next((el for el in period.iter() if el.tag.endswith("start")), None)
+        end_el = next((el for el in period.iter() if el.tag.endswith("end")), None)
         resolution_el = next((el for el in period.iter() if el.tag.endswith("resolution")), None)
-        if start_el is None or resolution_el is None:
+        if start_el is None or end_el is None or resolution_el is None:
             continue
         start = datetime.fromisoformat(start_el.text.replace("Z", "+00:00"))
+        end = datetime.fromisoformat(end_el.text.replace("Z", "+00:00"))
         resolution = resolution_el.text
         if resolution == "PT15M":
-            step = timedelta(minutes=15)
+            position_stride = 1
+            step_minutes = 15
         elif resolution == "PT30M":
-            step = timedelta(minutes=30)
+            position_stride = 2
+            step_minutes = 30
         elif resolution == "PT60M":
-            step = timedelta(hours=1)
+            position_stride = 4
+            step_minutes = 60
         else:
             raise PriceError("The ENTSO-E price feed returned an unsupported resolution.")
+        values = {}
         for point in [el for el in period if el.tag.endswith("Point")]:
             position_el = next((el for el in point if el.tag.endswith("position")), None)
             price_el = next((el for el in point if el.tag.endswith("price.amount")), None)
             if position_el is None or price_el is None:
                 continue
-            stamp = int((start + step * (int(position_el.text) - 1)).timestamp())
-            points[stamp] = float(price_el.text)
-    stamps = sorted(points)
+            position = int(position_el.text) - 1
+            if position < 0:
+                raise PriceError("The ENTSO-E price feed returned an invalid position.")
+            values[position] = float(price_el.text)
+        period_count = max(0, round((end - start).total_seconds() / (step_minutes * 60)))
+        last = None
+        for source_index in range(period_count):
+            if source_index in values:
+                last = values[source_index]
+            if last is None:
+                continue
+            prices.extend([last] * position_stride)
+    if not prices:
+        stamps = []
+    else:
+        native_count = len(expected)
+        prices = prices[:native_count]
+        stamps = [int(t.timestamp()) for t in expected[:len(prices)]]
     return {
         "unix_seconds": stamps,
-        "price": [points[s] for s in stamps],
+        "price": prices,
         "unit": "EUR/MWh",
         "license_info": "CC BY 4.0 via ENTSO-E Transparency Platform open data list",
     }
