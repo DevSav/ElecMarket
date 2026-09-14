@@ -19,7 +19,7 @@ from .markets import market_zone
 ENTSOE = "entsoe"
 SOURCE = "ENTSO-E Transparency Platform"
 CACHE_SECONDS = 900
-CACHE_VERSION = "entsoe-v1"
+CACHE_VERSION = "entsoe-v2-utc-auction"
 
 
 def load_local_env():
@@ -57,28 +57,35 @@ def provider_for(zone):
 
 def source_url(day, zone="BE"):
     area = market_zone(zone)
-    starts = day_starts(day, area["timezone"])
+    starts = day_starts(day, area.get("delivery_timezone", area["timezone"]))
     params = {
         "documentType": "A44",
+        "contract_MarketAgreement.type": "A01",
+        "auction.type": "A01",
         "in_Domain": area["eic"],
         "out_Domain": area["eic"],
         "periodStart": starts[0].astimezone(timezone.utc).strftime("%Y%m%d%H%M"),
         "periodEnd": (starts[-1] + timedelta(minutes=15)).astimezone(timezone.utc).strftime("%Y%m%d%H%M"),
     }
+    if area.get("auction_sequence"):
+        params["classificationSequence_AttributeInstanceComponent.position"] = area["auction_sequence"]
     return "https://web-api.tp.entsoe.eu/api?" + urlencode(params)
 
 
 def empty_day(day, status, message, retry=60, zone="BE"):
     area = market_zone(zone)
-    starts = day_starts(day, area["timezone"])
+    starts = day_starts(day, area.get("delivery_timezone", area["timezone"]))
     check_again = None
     if status != "available":
-        now = utc_now().astimezone(ZoneInfo(area["timezone"]))
-        publication = datetime.combine(day-timedelta(days=1), datetime.min.time(), ZoneInfo(area["timezone"])).replace(hour=14)
+        now = utc_now().astimezone(ZoneInfo(area.get("delivery_timezone", area["timezone"])))
+        publication = datetime.combine(day-timedelta(days=1), datetime.min.time(), ZoneInfo(area.get("delivery_timezone", area["timezone"]))).replace(hour=14)
         check_again = publication if status in ("not_published", "partial") and publication > now else now+timedelta(seconds=retry if status == "rate_limited" else max(retry,900))
-        message += f" Check again on {check_again:%d %b at %H:%M} {area['timezone']} time. Check after the usual afternoon publication; publication can be delayed."
+        message += f" Check again on {check_again:%d %b at %H:%M} {area.get('delivery_timezone', area['timezone'])} time. Check after the usual afternoon publication; publication can be delayed."
     return {"date":day.isoformat(), "bidding_zone":zone, "timezone":area["timezone"],
         "check_again_at":check_again.isoformat() if check_again else None,
+        "delivery_timezone":area.get("delivery_timezone", area["timezone"]),
+        "delivery_start":starts[0].isoformat(), "delivery_end":(starts[-1]+timedelta(minutes=15)).isoformat(),
+        "auction_sequence":area.get("auction_sequence"),
         "status":status, "message":message, "provider":ENTSOE, "source_name":SOURCE,
         "native_interval_minutes":area["resolution_minutes"],
         "native_expected_intervals":len(starts) // (area["resolution_minutes"] // 15), "native_available_intervals":0,
@@ -103,8 +110,11 @@ def normalize(day, raw, retrieved, zone="BE"):
     if not isinstance(stamps,list) or not isinstance(values,list) or len(stamps)!=len(values):
         raise PriceError("The price provider returned inconsistent interval arrays.")
     area = market_zone(zone)
-    stride = area["resolution_minutes"] // 15
-    expected = {int(t.timestamp()):t for t in day_starts(day, area["timezone"])[::stride]}
+    interval = raw.get("interval_minutes", area["resolution_minutes"])
+    if interval not in (15, 30, 60):
+        raise PriceError("The price provider returned an unsupported interval.")
+    stride = interval // 15
+    expected = {int(t.timestamp()):t for t in day_starts(day, area.get("delivery_timezone", area["timezone"]))[::stride]}
     points = {}
     for stamp, value in zip(stamps,values):
         if isinstance(stamp,bool) or not isinstance(stamp,(int,float)) or not math.isfinite(stamp) or stamp != int(stamp):
@@ -121,15 +131,28 @@ def normalize(day, raw, retrieved, zone="BE"):
         points[stamp] = value
     count = sum(v is not None for v in points.values())
     status = "available" if count==len(expected) else "partial" if count else "not_published"
-    message = (("All hourly prices are published. Each published hourly price is held constant across its four quarter-hours; these are not separate quarter-hour auction prices." if stride == 4 else "All quarter-hour prices are published.") if status=="available" else
-               "Only part of this day is available. Planning waits for the complete price schedule." if count else
-               "No published prices for this day yet. Try again after the day-ahead publication.")
+    native = raw.get("native_resolutions_minutes", [interval])
+    if not native or any(r not in (15,30,60) for r in native):
+        raise PriceError("The price provider returned unsupported native resolution metadata.")
+    native = sorted(set(native))
+    label = {15:"quarter-hour",30:"half-hour",60:"hourly"}[native[0]] if len(native) == 1 else "mixed-resolution"
+    message = (f"All {label} prices are published." if status=="available" else
+               "Only part of this market delivery day is available. Planning waits for the complete price schedule." if count else
+               "ENTSO-E has no matching day-ahead prices for this area and market date yet.")
+    if native != [15]:
+        message += " Published prices are held constant for their original interval on the 15-minute display grid."
     result = empty_day(day,status,message, CACHE_SECONDS if status=="available" else 60, zone)
-    result.update({"available_intervals":count * stride, "native_available_intervals":count, "retrieved_at":retrieved.isoformat(), "license_info":license_info[:1000]})
+    single = native[0] if len(native) == 1 else None
+    result.update({"available_intervals":count * stride,
+                   "native_interval_minutes":single, "native_resolutions_minutes":native,
+                   "native_expected_intervals":len(result["intervals"]) * 15 // single if single else None,
+                   "native_available_intervals":count * stride * 15 // single if single else None,
+                   "retrieved_at":retrieved.isoformat(), "license_info":license_info[:1000]})
     result["intervals"] = [{"start":(t+timedelta(minutes=15*j)).isoformat(), "price_eur_mwh":points.get(stamp)} for stamp,t in expected.items() for j in range(stride)]
     # Hash the curve, jurisdiction and license; retrieval time is separate from publication time.
     canonical = json.dumps({"date":result["date"], "provider":provider_for(zone), "license":license_info,
-                            "bidding_zone":zone, "native_interval_minutes":area["resolution_minutes"],
+                            "bidding_zone":zone, "native_resolutions_minutes":native,
+                            "auction_sequence":area.get("auction_sequence"), "delivery_timezone":result["delivery_timezone"],
                             "unit":result["unit"], "intervals":result["intervals"]},sort_keys=True)
     result["snapshot_id"] = hashlib.sha256(canonical.encode()).hexdigest()
     return result
@@ -141,63 +164,92 @@ def attribution(zone):
 
 
 def parse_entsoe_price_xml(body, day, zone):
+    """Place every native interval at its actual UTC time, then crop to the market day.
+
+    A03 points are change points valid until the next position or Period end.
+    A01 points represent only their own fixed interval. Repeated series may be
+    deduplicated only when they agree; neither ordering nor truncation picks prices.
+    """
     root = ET.fromstring(body)
-    if root.tag.endswith("Acknowledgement_MarketDocument"):
-        return {"unix_seconds": [], "price": [], "unit": "EUR/MWh", "license_info": "CC BY 4.0 via ENTSO-E Transparency Platform open data list"}
+    for element in root.iter():
+        element.tag = element.tag.rsplit("}", 1)[-1]
+    empty = {"unix_seconds": [], "price": [], "unit": "EUR/MWh",
+             "license_info": "CC BY 4.0 via ENTSO-E Transparency Platform open data list"}
+    if root.tag == "Acknowledgement_MarketDocument":
+        reasons = root.findall("Reason")
+        if reasons and all(r.findtext("code") == "999" and "no matching data" in (r.findtext("text") or "").lower() for r in reasons):
+            return empty
+        # Never reflect raw provider messages: they can echo the credential-bearing URL.
+        raise PriceError("ENTSO-E rejected the request. Check the API configuration and permissions.")
+    if root.tag != "Publication_MarketDocument" or root.findtext("type") != "A44":
+        raise PriceError("ENTSO-E returned an unexpected document type.")
     area = market_zone(zone)
-    stride = area["resolution_minutes"] // 15
-    expected = day_starts(day, area["timezone"])[::stride]
-    prices = []
-    for period in [el for el in root.iter() if el.tag.endswith("Period")]:
-        start_el = next((el for el in period.iter() if el.tag.endswith("start")), None)
-        end_el = next((el for el in period.iter() if el.tag.endswith("end")), None)
-        resolution_el = next((el for el in period.iter() if el.tag.endswith("resolution")), None)
-        if start_el is None or end_el is None or resolution_el is None:
+    expected = {int(t.timestamp()) for t in day_starts(day, area.get("delivery_timezone", area["timezone"]))}
+    resolved = {}
+    matching = False
+    def required(node, name):
+        value = node.findtext(name)
+        if value is None or not value.strip():
+            raise PriceError("ENTSO-E returned incomplete price metadata.")
+        return value.strip()
+    def instant(text):
+        value = datetime.fromisoformat(text.replace("Z", "+00:00"))
+        if value.tzinfo is None or value.timestamp() % 900:
+            raise PriceError("ENTSO-E returned an invalid UTC interval boundary.")
+        return value.astimezone(timezone.utc)
+    for series in root.findall("TimeSeries"):
+        if required(series, "in_Domain.mRID") != area["eic"] or required(series, "out_Domain.mRID") != area["eic"]:
             continue
-        start = datetime.fromisoformat(start_el.text.replace("Z", "+00:00"))
-        end = datetime.fromisoformat(end_el.text.replace("Z", "+00:00"))
-        resolution = resolution_el.text
-        if resolution == "PT15M":
-            position_stride = 1
-            step_minutes = 15
-        elif resolution == "PT30M":
-            position_stride = 2
-            step_minutes = 30
-        elif resolution == "PT60M":
-            position_stride = 4
-            step_minutes = 60
-        else:
-            raise PriceError("The ENTSO-E price feed returned an unsupported resolution.")
-        values = {}
-        for point in [el for el in period if el.tag.endswith("Point")]:
-            position_el = next((el for el in point if el.tag.endswith("position")), None)
-            price_el = next((el for el in point if el.tag.endswith("price.amount")), None)
-            if position_el is None or price_el is None:
-                continue
-            position = int(position_el.text) - 1
-            if position < 0:
-                raise PriceError("The ENTSO-E price feed returned an invalid position.")
-            values[position] = float(price_el.text)
-        period_count = max(0, round((end - start).total_seconds() / (step_minutes * 60)))
-        last = None
-        for source_index in range(period_count):
-            if source_index in values:
-                last = values[source_index]
-            if last is None:
-                continue
-            prices.extend([last] * position_stride)
-    if not prices:
-        stamps = []
-    else:
-        native_count = len(expected)
-        prices = prices[:native_count]
-        stamps = [int(t.timestamp()) for t in expected[:len(prices)]]
-    return {
-        "unix_seconds": stamps,
-        "price": prices,
-        "unit": "EUR/MWh",
-        "license_info": "CC BY 4.0 via ENTSO-E Transparency Platform open data list",
-    }
+        if required(series, "contract_MarketAgreement.type") != "A01" or required(series, "auction.type") != "A01":
+            continue
+        sequence = series.findtext("classificationSequence_AttributeInstanceComponent.position")
+        if sequence not in (None, "1"):
+            continue
+        if area.get("auction_sequence") and sequence != str(area["auction_sequence"]):
+            continue
+        if required(series, "currency_Unit.name") != "EUR" or required(series, "price_Measure_Unit.name") != "MWH":
+            raise PriceError("ENTSO-E returned prices in unsupported currency or energy units; EUR/MWh is required.")
+        curve = required(series, "curveType")
+        if curve not in ("A01", "A03"):
+            raise PriceError("ENTSO-E returned an unsupported price curve type.")
+        matching = True
+        for period in series.findall("Period"):
+            start = instant(required(period, "timeInterval/start"))
+            end = instant(required(period, "timeInterval/end"))
+            resolution = {"PT15M":15, "PT30M":30, "PT60M":60}.get(required(period, "resolution"))
+            if resolution is None:
+                raise PriceError("ENTSO-E returned an unsupported price resolution.")
+            duration = (end-start).total_seconds()
+            if duration <= 0 or duration > 7*86400 or duration % (resolution*60):
+                raise PriceError("ENTSO-E returned an invalid price period.")
+            period_count = int(duration // (resolution*60))
+            values = {}
+            for point in period.findall("Point"):
+                position = int(required(point, "position")) - 1
+                value = float(required(point, "price.amount"))
+                if not 0 <= position < period_count or position in values or not math.isfinite(value):
+                    raise PriceError("ENTSO-E returned invalid or duplicate price positions.")
+                values[position] = value
+            positions = sorted(values)
+            for i, position in enumerate(positions):
+                stop = (positions[i+1] if i+1 < len(positions) else period_count) if curve == "A03" else position+1
+                for native_index in range(position, stop):
+                    stamp = int(start.timestamp()) + native_index * resolution * 60
+                    for quarter in range(resolution // 15):
+                        key = stamp + quarter*900
+                        if key not in expected:
+                            continue
+                        value = values[position]
+                        if key in resolved and not math.isclose(resolved[key][0], value, rel_tol=0, abs_tol=1e-9):
+                            raise PriceError("ENTSO-E returned conflicting prices for the selected auction and interval. No arbitrary series was chosen.")
+                        previous_resolution = resolved[key][1] if key in resolved else resolution
+                        resolved[key] = (value, min(previous_resolution, resolution))
+    if not matching and root.findall("TimeSeries"):
+        raise PriceError("ENTSO-E returned no series matching the selected bidding zone and day-ahead auction.")
+    stamps = sorted(resolved)
+    return {**empty, "unix_seconds":stamps, "price":[resolved[t][0] for t in stamps],
+            "interval_minutes":15,
+            "native_resolutions_minutes":sorted({r for _,r in resolved.values()}) or [area["resolution_minutes"]]}
 
 
 def download(day, zone="BE"):
@@ -211,6 +263,8 @@ def download(day, zone="BE"):
             raise PriceError("The ENTSO-E price provider returned an oversized response.")
         try:
             return parse_entsoe_price_xml(body, day, zone)
+        except PriceError:
+            raise
         except (ValueError, ET.ParseError) as exc:
             raise PriceError("The ENTSO-E price provider returned an unreadable response.") from exc
 
@@ -234,7 +288,7 @@ def get_prices(day: date, zone="BE") -> dict:
         return empty_day(day,status,message,retry,zone)
     now = utc_now()
     # No request is made for horizons beyond tomorrow or unsupported historic resolution.
-    if day > now.astimezone(ZoneInfo(area["timezone"])).date()+timedelta(days=1):
+    if day > now.astimezone(ZoneInfo(area.get("delivery_timezone", area["timezone"]))).date()+timedelta(days=1):
         return empty("not_published","Day-ahead prices are not published this far ahead. Select today or tomorrow.",900)
     if day < date(2025,10,1):
         return empty("unavailable","This adapter supports delivery dates from 1 October 2025 onward.",900)
@@ -252,7 +306,11 @@ def get_prices(day: date, zone="BE") -> dict:
     try:
         payload = normalize(day,download(day,zone),utc_now(),zone)
     except HTTPError as exc:
-        if exc.code==404:
+        if exc.code in (401,403):
+            payload = empty("unavailable","ENTSO-E authentication failed. Check the configured token and API access permissions.")
+        elif exc.code==400:
+            payload = empty("unavailable","ENTSO-E rejected the price query. Check the bidding-zone configuration.")
+        elif exc.code==404:
             payload = empty("not_published","The provider has no published prices for this day yet. Retry after publication.")
         elif exc.code==429:
             seconds = retry_seconds(exc.headers.get("Retry-After"),utc_now())

@@ -124,7 +124,7 @@
   });
   function deliveryDays() {
     const today = new Intl.DateTimeFormat("en-CA", {
-      timeZone: selectedZone.timezone,
+      timeZone: selectedZone.delivery_timezone || selectedZone.timezone,
       year: "numeric",
       month: "2-digit",
       day: "2-digit",
@@ -145,6 +145,8 @@
     const version = ++quickVersion;
     $("quick-status").textContent = "Checking published prices...";
     $("quick-window").textContent = "";
+    $("market-period").textContent = "";
+    $("market-resolution").textContent = "Checking published interval length.";
     window.freeView.clear();
     $("quick-readout").textContent = "";
     $("quick-refresh").disabled = true;
@@ -160,6 +162,18 @@
       const data = await response.json();
       if (version !== quickVersion) return;
       $("quick-status").textContent = data.message;
+      if (data.delivery_start && data.delivery_end) {
+        const local = (stamp) => new Date(stamp).toLocaleString("en-GB", {
+          timeZone: data.timezone, day: "numeric", month: "short",
+          hour: "2-digit", minute: "2-digit", timeZoneName: "shortOffset",
+        });
+        $("market-period").textContent = `Market date ${data.date} (${data.delivery_timezone}). Local delivery: ${local(data.delivery_start)} to ${local(data.delivery_end)}. Availability below uses local clock times within this period.`;
+      }
+      if (data.available_intervals > 0 && data.native_resolutions_minutes) {
+        $("market-resolution").textContent = `Published intervals: ${data.native_resolutions_minutes.join(" / ")} minutes. Display grid: 15 minutes.`;
+      } else {
+        $("market-resolution").textContent = "No published interval length could be confirmed.";
+      }
       if (data.status !== "available") {
         if (data.status === "rate_limited")
           quickRetryTimer = setTimeout(
@@ -195,10 +209,6 @@
     $("market-timezone").textContent = zone.timezone;
     $("market-note").textContent = country.note || "";
     $("market-note").hidden = !country.note;
-    $("market-resolution").textContent =
-      zone.resolution_minutes === 60
-        ? "Hourly published prices, displayed as a constant rate within each hour."
-        : "Published 15-minute prices.";
     deliveryDays();
     loadQuickPrices();
     $("explore").hidden = false;
@@ -454,7 +464,11 @@
     if (results[0].status === "fulfilled") world = results[0].value.features;
     if (results[1].status === "fulfilled") markets = results[1].value;
     if (results[2].status === "fulfilled") directory = results[2].value;
-    if (markets) map.setData(world, markets);
+    if (markets) {
+      map.setData(world, markets);
+      const count = markets.countries.filter((c) => c.zones.some((z) => z.connected)).length;
+      $("coverage-count").textContent = `${count} countries configured. Published availability is checked when selected.`;
+    }
     if (!markets)
       $("map-status").textContent =
         "Price-area catalogue could not load. Reload to retry.";

@@ -21,14 +21,14 @@ Checked 14 September 2026 against the [ENTSO-E Transparency Platform legal/open-
 | Italy | IT-North, IT-Centre-North, IT-Centre-South, IT-South, IT-Calabria, IT-Sicily, IT-Sardinia | 15 minutes | Current zonal set |
 | Bulgaria | BG | 15 minutes | Whole zone |
 | Croatia | HR | 15 minutes | Whole zone |
-| Cyprus | CY | 15 minutes | Whole zone |
+| Cyprus | CY | Not observed | Configured; API returned no matching A44 data on 14 September |
 | Estonia | EE | 15 minutes | Whole zone |
 | Finland | FI | 15 minutes | Whole zone |
 | Greece | GR | 15 minutes | Whole zone |
-| Ireland | IE(SEM) | 15 minutes | Single electricity market zone |
+| Ireland | IE(SEM) | 60 minutes observed | Single electricity market zone |
 | Latvia | LV | 15 minutes | Whole zone |
 | Lithuania | LT | 15 minutes | Whole zone |
-| Malta | MT | 15 minutes | Whole zone |
+| Malta | MT | Not observed | Configured; API returned no matching A44 data on 14 September |
 | Portugal | PT | 15 minutes | Whole zone |
 | Romania | RO | 15 minutes | Whole zone |
 | Slovakia | SK | 15 minutes | Whole zone |
@@ -48,6 +48,6 @@ Italy's northern zonal price is not the national **PUN Index GME**, which is a s
 
 `GET /api/markets` supplies the same catalogue used by the backend allowlist. `GET /api/prices?date=YYYY-MM-DD&zone=CODE` supplies the selected curve. Unknown, disconnected and historical zone codes return 422 without fetching. Cached curves are keyed by provider, zone and date, while upstream 429 cooldowns are tracked for ENTSO-E. The UI retries a rate-limited request after its cooldown only while that selection remains current.
 
-Display/scheduling intervals remain 15 minutes. For CH, each published hourly value is held constant over four quarters, with native-resolution labels and native interval counts; these are not independently published quarter-hour prices. Missing native hours remain missing. All dates are validated against the zone's local midnight-to-midnight UTC grid, including DST. Snapshot identity includes the bidding zone and native resolution.
+Display/scheduling intervals remain 15 minutes. For CH and IE in the live check, each published hourly value is held constant over four quarters, with native-resolution labels and native interval counts; these are not independently published quarter-hour prices. Missing native hours remain missing. Market dates use the CET/CEST publication day, independently of the local display timezone. Actual UTC timestamps and DST boundaries are preserved; the interface shows the delivery period in local time. Native resolution is read from each XML Period. Snapshot identity includes the bidding zone and native resolution.
 
 Only the optional detailed Belgian household planner asks for administrative region, supplier, contract and equipment. Other countries receive free wholesale timing advice, without Belgian taxes, supplier formulas or household cost claims. Known prices need no ML forecast.

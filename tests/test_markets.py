@@ -15,7 +15,7 @@ NOW = datetime(2026, 9, 11, 9, tzinfo=timezone.utc)
 
 def raw(zone, day=DAY):
     stride = ZONES[zone]['resolution_minutes'] // 15
-    starts = day_starts(day, ZONES[zone]['timezone'])[::stride]
+    starts = day_starts(day, ZONES[zone]['delivery_timezone'])[::stride]
     return {'unix_seconds': [int(t.timestamp()) for t in starts], 'price': [-20.0 + i for i in range(len(starts))], 'unit': 'EUR/MWh', 'license_info': 'CC BY 4.0 from Bundesnetzagentur | SMARD.de'}
 
 
@@ -47,8 +47,8 @@ def test_entsoe_xml_is_normalized_to_market_grid(monkeypatch):
     with pytest.raises(prices.PriceError, match='ENTSOE_SECURITY_TOKEN'):
         prices.download(DAY, 'BG')
     xml = b'''<Publication_MarketDocument xmlns="urn:iec62325.351:tc57wg16:451-3:publicationdocument:7:3">
-      <TimeSeries><Period>
-        <timeInterval><start>2026-09-10T21:00Z</start><end>2026-09-10T22:00Z</end></timeInterval>
+      <type>A44</type><TimeSeries><auction.type>A01</auction.type><contract_MarketAgreement.type>A01</contract_MarketAgreement.type><in_Domain.mRID>10YCA-BULGARIA-R</in_Domain.mRID><out_Domain.mRID>10YCA-BULGARIA-R</out_Domain.mRID><currency_Unit.name>EUR</currency_Unit.name><price_Measure_Unit.name>MWH</price_Measure_Unit.name><curveType>A03</curveType><Period>
+        <timeInterval><start>2026-09-10T22:00Z</start><end>2026-09-10T23:00Z</end></timeInterval>
         <resolution>PT15M</resolution>
         <Point><position>1</position><price.amount>10.5</price.amount></Point>
         <Point><position>2</position><price.amount>11.5</price.amount></Point>
@@ -66,7 +66,7 @@ def test_entsoe_xml_is_normalized_to_market_grid(monkeypatch):
 
 def test_entsoe_sparse_positions_carry_forward_repeated_price():
     xml = b'''<Publication_MarketDocument xmlns="urn:iec62325.351:tc57wg16:451-3:publicationdocument:7:3">
-      <TimeSeries><Period>
+      <type>A44</type><TimeSeries><auction.type>A01</auction.type><contract_MarketAgreement.type>A01</contract_MarketAgreement.type><in_Domain.mRID>10YPT-REN------W</in_Domain.mRID><out_Domain.mRID>10YPT-REN------W</out_Domain.mRID><currency_Unit.name>EUR</currency_Unit.name><price_Measure_Unit.name>MWH</price_Measure_Unit.name><curveType>A03</curveType><Period>
         <timeInterval><start>2026-09-13T22:00Z</start><end>2026-09-14T22:00Z</end></timeInterval>
         <resolution>PT15M</resolution>
         <Point><position>1</position><price.amount>218.18</price.amount></Point>
@@ -77,7 +77,7 @@ def test_entsoe_sparse_positions_carry_forward_repeated_price():
     </Publication_MarketDocument>'''
     parsed = prices.parse_entsoe_price_xml(xml, date(2026, 9, 14), 'PT')
     assert parsed['price'][:5] == [218.18, 216.18, 215.5, 215.5, 212.5]
-    assert parsed['unix_seconds'][0] == int(day_starts(date(2026, 9, 14), 'Europe/Lisbon')[0].timestamp())
+    assert parsed['unix_seconds'][0] == int(day_starts(date(2026, 9, 14), 'Europe/Brussels')[0].timestamp())
 
 
 def test_all_supported_zones_use_entsoe():
@@ -101,7 +101,8 @@ def test_cache_and_snapshot_are_isolated_by_zone(tmp_path, monkeypatch):
     assert calls == ['BE', 'FR']
 
 
-def test_catalogue_and_api_fail_closed(monkeypatch):
+def test_catalogue_and_api_fail_closed(monkeypatch, tmp_path):
+    monkeypatch.setenv("ELECMARKET_DB", str(tmp_path / "api.db"))
     def forbidden(*args, **kwargs): raise AssertionError('Unsupported areas must never fetch')
     with TestClient(app) as client:
         catalogue = client.get('/api/markets').json()

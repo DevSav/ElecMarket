@@ -8,6 +8,11 @@
       minute: "2-digit",
       timeZoneName: "shortOffset",
     });
+  const dateTime = (stamp) =>
+    new Date(stamp).toLocaleDateString("en-GB", {
+      timeZone: market?.timezone || "Europe/Brussels",
+      day: "numeric", month: "short",
+    }) + " " + time(stamp);
   let market = null;
   for (let h = 0; h < 24; h++)
     $("charge-from").add(new Option(`${String(h).padStart(2, "0")}:00`, h));
@@ -45,7 +50,7 @@
       Number($("charge-billing").value),
     );
     $("quick-window").textContent = best
-      ? `${time(best.start)} – ${time(best.end)}`
+      ? `${dateTime(best.start)} – ${dateTime(best.end)}`
       : "No window fits yet.";
     $("window-detail").textContent = best
       ? `${minutes / 60} hours · ${(best.average / 1000).toFixed(4)} EUR/kWh average wholesale. Green shading marks your window.`
@@ -120,7 +125,7 @@
     chart.append(cursor);
     const targets = [];
     values.forEach((v, i) => {
-      const label = `${time(market.intervals[i].start)} · ${v.toFixed(4)} EUR/kWh wholesale`;
+      const label = `${dateTime(market.intervals[i].start)} · ${v.toFixed(4)} EUR/kWh wholesale`;
       const hit = svgNode("rect", {
         x: x(i),
         y: 30,
@@ -182,7 +187,7 @@
     $("price-rows").replaceChildren(
       ...market.intervals.map((p, i) => {
         const row = document.createElement("tr");
-        [time(p.start), values[i].toFixed(4)].forEach((value) => {
+        [dateTime(p.start), values[i].toFixed(4)].forEach((value) => {
           const cell = document.createElement("td");
           cell.textContent = value;
           row.append(cell);

@@ -18,7 +18,9 @@
           "resolution_minutes": 15,
           "timezone": "Europe/Vienna",
           "provider": "entsoe",
-          "eic": "10YAT-APG------L"
+          "eic": "10YAT-APG------L",
+          "delivery_timezone": "Europe/Brussels",
+          "auction_sequence": 1
         }
       ],
       "center": [
@@ -43,7 +45,8 @@
           "resolution_minutes": 15,
           "timezone": "Europe/Brussels",
           "provider": "entsoe",
-          "eic": "10YBE----------2"
+          "eic": "10YBE----------2",
+          "delivery_timezone": "Europe/Brussels"
         }
       ],
       "center": [
@@ -68,7 +71,8 @@
           "resolution_minutes": 60,
           "timezone": "Europe/Zurich",
           "provider": "entsoe",
-          "eic": "10YCH-SWISSGRIDZ"
+          "eic": "10YCH-SWISSGRIDZ",
+          "delivery_timezone": "Europe/Brussels"
         }
       ],
       "center": [
@@ -93,7 +97,8 @@
           "resolution_minutes": 15,
           "timezone": "Europe/Prague",
           "provider": "entsoe",
-          "eic": "10YCZ-CEPS-----N"
+          "eic": "10YCZ-CEPS-----N",
+          "delivery_timezone": "Europe/Brussels"
         }
       ],
       "center": [
@@ -118,7 +123,9 @@
           "resolution_minutes": 15,
           "timezone": "Europe/Berlin",
           "provider": "entsoe",
-          "eic": "10Y1001A1001A82H"
+          "eic": "10Y1001A1001A82H",
+          "delivery_timezone": "Europe/Brussels",
+          "auction_sequence": 1
         }
       ],
       "center": [
@@ -143,7 +150,9 @@
           "resolution_minutes": 15,
           "timezone": "Europe/Berlin",
           "provider": "entsoe",
-          "eic": "10Y1001A1001A82H"
+          "eic": "10Y1001A1001A82H",
+          "delivery_timezone": "Europe/Brussels",
+          "auction_sequence": 1
         }
       ],
       "center": [
@@ -168,7 +177,8 @@
           "resolution_minutes": 15,
           "timezone": "Europe/Paris",
           "provider": "entsoe",
-          "eic": "10YFR-RTE------C"
+          "eic": "10YFR-RTE------C",
+          "delivery_timezone": "Europe/Brussels"
         }
       ],
       "center": [
@@ -193,7 +203,8 @@
           "resolution_minutes": 15,
           "timezone": "Europe/Budapest",
           "provider": "entsoe",
-          "eic": "10YHU-MAVIR----U"
+          "eic": "10YHU-MAVIR----U",
+          "delivery_timezone": "Europe/Brussels"
         }
       ],
       "center": [
@@ -218,7 +229,8 @@
           "resolution_minutes": 15,
           "timezone": "Europe/Amsterdam",
           "provider": "entsoe",
-          "eic": "10YNL----------L"
+          "eic": "10YNL----------L",
+          "delivery_timezone": "Europe/Brussels"
         }
       ],
       "center": [
@@ -243,7 +255,8 @@
           "resolution_minutes": 15,
           "timezone": "Europe/Warsaw",
           "provider": "entsoe",
-          "eic": "10YPL-AREA-----S"
+          "eic": "10YPL-AREA-----S",
+          "delivery_timezone": "Europe/Brussels"
         }
       ],
       "center": [
@@ -268,7 +281,8 @@
           "resolution_minutes": 15,
           "timezone": "Europe/Ljubljana",
           "provider": "entsoe",
-          "eic": "10YSI-ELES-----O"
+          "eic": "10YSI-ELES-----O",
+          "delivery_timezone": "Europe/Brussels"
         }
       ],
       "center": [
@@ -293,7 +307,8 @@
           "resolution_minutes": 15,
           "timezone": "Europe/Copenhagen",
           "provider": "entsoe",
-          "eic": "10YDK-1--------W"
+          "eic": "10YDK-1--------W",
+          "delivery_timezone": "Europe/Brussels"
         },
         {
           "code": "DK2",
@@ -306,7 +321,8 @@
           "resolution_minutes": 15,
           "timezone": "Europe/Copenhagen",
           "provider": "entsoe",
-          "eic": "10YDK-2--------M"
+          "eic": "10YDK-2--------M",
+          "delivery_timezone": "Europe/Brussels"
         }
       ],
       "center": [
@@ -331,7 +347,8 @@
           "resolution_minutes": 15,
           "timezone": "Europe/Oslo",
           "provider": "entsoe",
-          "eic": "10YNO-1--------2"
+          "eic": "10YNO-1--------2",
+          "delivery_timezone": "Europe/Brussels"
         },
         {
           "code": "NO2",
@@ -344,7 +361,8 @@
           "resolution_minutes": 15,
           "timezone": "Europe/Oslo",
           "provider": "entsoe",
-          "eic": "10YNO-2--------T"
+          "eic": "10YNO-2--------T",
+          "delivery_timezone": "Europe/Brussels"
         },
         {
           "code": "NO3",
@@ -357,7 +375,8 @@
           "resolution_minutes": 15,
           "timezone": "Europe/Oslo",
           "provider": "entsoe",
-          "eic": "10YNO-3--------J"
+          "eic": "10YNO-3--------J",
+          "delivery_timezone": "Europe/Brussels"
         },
         {
           "code": "NO4",
@@ -370,7 +389,8 @@
           "resolution_minutes": 15,
           "timezone": "Europe/Oslo",
           "provider": "entsoe",
-          "eic": "10YNO-4--------9"
+          "eic": "10YNO-4--------9",
+          "delivery_timezone": "Europe/Brussels"
         },
         {
           "code": "NO5",
@@ -383,7 +403,8 @@
           "resolution_minutes": 15,
           "timezone": "Europe/Oslo",
           "provider": "entsoe",
-          "eic": "10Y1001A1001A48H"
+          "eic": "10Y1001A1001A48H",
+          "delivery_timezone": "Europe/Brussels"
         }
       ],
       "center": [
@@ -408,7 +429,8 @@
           "resolution_minutes": 15,
           "timezone": "Europe/Stockholm",
           "provider": "entsoe",
-          "eic": "10Y1001A1001A44P"
+          "eic": "10Y1001A1001A44P",
+          "delivery_timezone": "Europe/Brussels"
         },
         {
           "code": "SE2",
@@ -421,7 +443,8 @@
           "resolution_minutes": 15,
           "timezone": "Europe/Stockholm",
           "provider": "entsoe",
-          "eic": "10Y1001A1001A45N"
+          "eic": "10Y1001A1001A45N",
+          "delivery_timezone": "Europe/Brussels"
         },
         {
           "code": "SE3",
@@ -434,7 +457,8 @@
           "resolution_minutes": 15,
           "timezone": "Europe/Stockholm",
           "provider": "entsoe",
-          "eic": "10Y1001A1001A46L"
+          "eic": "10Y1001A1001A46L",
+          "delivery_timezone": "Europe/Brussels"
         },
         {
           "code": "SE4",
@@ -447,7 +471,8 @@
           "resolution_minutes": 15,
           "timezone": "Europe/Stockholm",
           "provider": "entsoe",
-          "eic": "10Y1001A1001A47J"
+          "eic": "10Y1001A1001A47J",
+          "delivery_timezone": "Europe/Brussels"
         }
       ],
       "center": [
@@ -472,7 +497,8 @@
           "resolution_minutes": 15,
           "timezone": "Europe/Rome",
           "provider": "entsoe",
-          "eic": "10Y1001A1001A73I"
+          "eic": "10Y1001A1001A73I",
+          "delivery_timezone": "Europe/Brussels"
         },
         {
           "code": "IT-Centre-North",
@@ -485,7 +511,8 @@
           "resolution_minutes": 15,
           "timezone": "Europe/Rome",
           "provider": "entsoe",
-          "eic": "10Y1001A1001A70O"
+          "eic": "10Y1001A1001A70O",
+          "delivery_timezone": "Europe/Brussels"
         },
         {
           "code": "IT-Centre-South",
@@ -498,7 +525,8 @@
           "resolution_minutes": 15,
           "timezone": "Europe/Rome",
           "provider": "entsoe",
-          "eic": "10Y1001A1001A71M"
+          "eic": "10Y1001A1001A71M",
+          "delivery_timezone": "Europe/Brussels"
         },
         {
           "code": "IT-South",
@@ -511,7 +539,8 @@
           "resolution_minutes": 15,
           "timezone": "Europe/Rome",
           "provider": "entsoe",
-          "eic": "10Y1001A1001A788"
+          "eic": "10Y1001A1001A788",
+          "delivery_timezone": "Europe/Brussels"
         },
         {
           "code": "IT-Calabria",
@@ -524,7 +553,8 @@
           "resolution_minutes": 15,
           "timezone": "Europe/Rome",
           "provider": "entsoe",
-          "eic": "10Y1001C--00096J"
+          "eic": "10Y1001C--00096J",
+          "delivery_timezone": "Europe/Brussels"
         },
         {
           "code": "IT-Sicily",
@@ -537,7 +567,8 @@
           "resolution_minutes": 15,
           "timezone": "Europe/Rome",
           "provider": "entsoe",
-          "eic": "10Y1001A1001A75E"
+          "eic": "10Y1001A1001A75E",
+          "delivery_timezone": "Europe/Brussels"
         },
         {
           "code": "IT-Sardinia",
@@ -550,7 +581,8 @@
           "resolution_minutes": 15,
           "timezone": "Europe/Rome",
           "provider": "entsoe",
-          "eic": "10Y1001A1001A74G"
+          "eic": "10Y1001A1001A74G",
+          "delivery_timezone": "Europe/Brussels"
         }
       ],
       "center": [
@@ -575,7 +607,8 @@
           "resolution_minutes": 15,
           "timezone": "Europe/Sofia",
           "provider": "entsoe",
-          "eic": "10YCA-BULGARIA-R"
+          "eic": "10YCA-BULGARIA-R",
+          "delivery_timezone": "Europe/Brussels"
         }
       ],
       "center": [
@@ -600,7 +633,8 @@
           "resolution_minutes": 15,
           "timezone": "Europe/Zagreb",
           "provider": "entsoe",
-          "eic": "10YHR-HEP------M"
+          "eic": "10YHR-HEP------M",
+          "delivery_timezone": "Europe/Brussels"
         }
       ],
       "center": [
@@ -625,7 +659,8 @@
           "resolution_minutes": 15,
           "timezone": "Asia/Nicosia",
           "provider": "entsoe",
-          "eic": "10YCY-1001A0003J"
+          "eic": "10YCY-1001A0003J",
+          "delivery_timezone": "Europe/Brussels"
         }
       ],
       "center": [
@@ -650,7 +685,8 @@
           "resolution_minutes": 15,
           "timezone": "Europe/Tallinn",
           "provider": "entsoe",
-          "eic": "10Y1001A1001A39I"
+          "eic": "10Y1001A1001A39I",
+          "delivery_timezone": "Europe/Brussels"
         }
       ],
       "center": [
@@ -675,7 +711,8 @@
           "resolution_minutes": 15,
           "timezone": "Europe/Helsinki",
           "provider": "entsoe",
-          "eic": "10YFI-1--------U"
+          "eic": "10YFI-1--------U",
+          "delivery_timezone": "Europe/Brussels"
         }
       ],
       "center": [
@@ -700,7 +737,8 @@
           "resolution_minutes": 15,
           "timezone": "Europe/Athens",
           "provider": "entsoe",
-          "eic": "10YGR-HTSO-----Y"
+          "eic": "10YGR-HTSO-----Y",
+          "delivery_timezone": "Europe/Brussels"
         }
       ],
       "center": [
@@ -725,7 +763,8 @@
           "resolution_minutes": 15,
           "timezone": "Europe/Dublin",
           "provider": "entsoe",
-          "eic": "10Y1001A1001A59C"
+          "eic": "10Y1001A1001A59C",
+          "delivery_timezone": "Europe/Brussels"
         }
       ],
       "center": [
@@ -750,7 +789,8 @@
           "resolution_minutes": 15,
           "timezone": "Europe/Riga",
           "provider": "entsoe",
-          "eic": "10YLV-1001A00074"
+          "eic": "10YLV-1001A00074",
+          "delivery_timezone": "Europe/Brussels"
         }
       ],
       "center": [
@@ -775,7 +815,8 @@
           "resolution_minutes": 15,
           "timezone": "Europe/Vilnius",
           "provider": "entsoe",
-          "eic": "10YLT-1001A0008Q"
+          "eic": "10YLT-1001A0008Q",
+          "delivery_timezone": "Europe/Brussels"
         }
       ],
       "center": [
@@ -800,7 +841,8 @@
           "resolution_minutes": 15,
           "timezone": "Europe/Malta",
           "provider": "entsoe",
-          "eic": "10Y1001A1001A93C"
+          "eic": "10Y1001A1001A93C",
+          "delivery_timezone": "Europe/Brussels"
         }
       ],
       "center": [
@@ -825,7 +867,8 @@
           "resolution_minutes": 15,
           "timezone": "Europe/Lisbon",
           "provider": "entsoe",
-          "eic": "10YPT-REN------W"
+          "eic": "10YPT-REN------W",
+          "delivery_timezone": "Europe/Brussels"
         }
       ],
       "center": [
@@ -850,7 +893,8 @@
           "resolution_minutes": 15,
           "timezone": "Europe/Bucharest",
           "provider": "entsoe",
-          "eic": "10YRO-TEL------P"
+          "eic": "10YRO-TEL------P",
+          "delivery_timezone": "Europe/Brussels"
         }
       ],
       "center": [
@@ -875,7 +919,8 @@
           "resolution_minutes": 15,
           "timezone": "Europe/Bratislava",
           "provider": "entsoe",
-          "eic": "10YSK-SEPS-----K"
+          "eic": "10YSK-SEPS-----K",
+          "delivery_timezone": "Europe/Brussels"
         }
       ],
       "center": [
@@ -900,7 +945,8 @@
           "resolution_minutes": 15,
           "timezone": "Europe/Madrid",
           "provider": "entsoe",
-          "eic": "10YES-REE------0"
+          "eic": "10YES-REE------0",
+          "delivery_timezone": "Europe/Brussels"
         }
       ],
       "center": [

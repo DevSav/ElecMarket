@@ -25,6 +25,8 @@ notepad .env
 
 Set `ENTSOE_SECURITY_TOKEN=paste-your-token-here` in `.env`, save it, then start the server normally. A shell value like `$env:ENTSOE_SECURITY_TOKEN="..."` still works and overrides the file for that PowerShell session.
 
+Price dates follow the CET/CEST market delivery day; charts show local times and dates. Native interval length is read from ENTSO-E, including hourly feeds. Restart the server after updating; the new parser automatically bypasses old cached curves. A configured area can still return no published data. See [price feed details](docs/PUBLISHED_PRICES.md).
+
 To get that token later: register at <https://transparency.entsoe.eu/>, verify your email, then email `transparency@entsoe.eu` with subject `RESTful API access` and your registered email address in the body. After approval, generate the token under **My Account**.
 
 On macOS/Linux use `.venv/bin/python`. Run tests with `python -m pytest -q` in the activated environment.

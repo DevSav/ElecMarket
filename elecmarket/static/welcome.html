@@ -45,9 +45,8 @@
             >
           </details>
           <p class="coverage">
-            <i></i> Green means price data is connected.<br /><span
-              >15 countries connected. Pale green means partial price-area
-              coverage.</span
+            <i></i> Green means price data is connected.<br /><span id="coverage-count"
+              >Checking configured price areas.</span
             >
           </p>
           <div
@@ -87,7 +86,7 @@
         <div class="quick-market" id="quick-market">
           <div class="market-top">
             <span class="free-badge">EVERYDAY ENERGY / FREE</span
-            ><label>Delivery day<select id="quick-day"></select></label>
+            ><label>Market delivery day<select id="quick-day"></select></label>
           </div>
           <h2>A little timing.<br />A better energy day.</h2>
           <p class="market-intro">
@@ -174,6 +173,7 @@
               Explore my detailed plan &#x2192;
             </button>
           </div>
+          <p id="market-period" class="hint"></p>
           <p class="hint">
             <span id="market-resolution"></span> All times:
             <span id="market-timezone"></span>. Source:

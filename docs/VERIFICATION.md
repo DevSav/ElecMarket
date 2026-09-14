@@ -68,3 +68,12 @@ The obsolete sibling AthensBabyyy clone was removed after verifying its exact wo
 - No application browser errors detected. Zone markers indicate approximate locations, not official boundary polygons. Local screenshots are ignored artifacts: europe-expanded.png, belgium-neighbours.png, denmark-price-areas.png, sweden-mobile.png.
 
 - Version 0.4.0 wheel built with isolated build dependencies; the market catalogue and navigation module are packaged, and the removed administrative map is absent.
+
+
+## ENTSO-E timestamp and auction repair ? 14 September 2026
+
+- Preserved the user's direct-token integration and expanded country catalogue.
+- 205 Python tests and 6 Node tests pass. Added synthetic regression coverage for UTC alignment across local time zones, adjacent publication days, A01 gaps/A03 sparse change points, duplicate/conflicting series, primary auctions, hourly/half-hour resolution, DST, acknowledgements and token-free source URLs.
+- Live checks through `get_prices` for all 42 configured distinct bidding zones: 40 complete curves (96 display quarters), CY and MT returned no matching A44 data for the checked delivery date. CH and IE returned native hourly prices. All Nordic and Italian zones returned complete curves.
+- Browser checks: Portugal local dates span 13 September 23:00 to 14 September 23:00; Finland spans 14 September 01:00 to 15 September 01:00. Ireland correctly labels hourly prices; Norway NO5 and Italy Calabria load after zone selection; Cyprus hides price advice when unavailable. No browser errors observed.
+- Versioned cache keys bypass pre-fix curves without deleting saved plans. The local token and diagnostic response files remain ignored and are not committed.

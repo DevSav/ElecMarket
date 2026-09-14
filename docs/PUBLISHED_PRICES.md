@@ -2,26 +2,26 @@
 
 ## Provider and scope
 
-Endpoint: `https://api.energy-charts.info/price?bzn=BE&start=YYYY-MM-DD&end=YYYY-MM-DD`.
+Endpoint: `https://web-api.tp.entsoe.eu/api`, document type A44, day-ahead auction/contract A01, with the selected bidding zone's EIC in both domains. Configure `ENTSOE_SECURITY_TOKEN` in the ignored local `.env` file or environment. Tokens remain server-side and are excluded from response source links.
 
-Primary documentation: ENTSO-E Transparency Platform A44 day-ahead prices and legal/open-data terms, checked 2026-09-14. The app uses direct Transparency Platform access with `ENTSOE_SECURITY_TOKEN` loaded from local `.env`. Attribution and the license link are displayed in the UI and retained with plans. Raw wholesale values are preserved; retailer-adjusted values are explicitly identified as ElecMarket calculations.
+The selected date is a **market delivery date in CET/CEST** (`delivery_timezone: Europe/Brussels`). Live responses checked on 14 September 2026 use this publication day, including Portugal, Ireland and eastern European areas. `timezone` remains the area's local display timezone. For example, a summer Portuguese market day runs from 23:00 on the previous local date to 23:00 on the selected local date. The interface displays these actual boundaries and dates. This distinction prevents a local-midnight query from losing an hour or mixing two market days.
 
-No credential is required for this public endpoint. It is not a supplier-account integration or a guaranteed service-level agreement. Provider documentation specifies a /price rate limit of two requests per minute and asks clients to honor Retry-After and cache results. Scale and availability arrangements must be assessed before commercial rollout. Do not assume other countries have Belgium's license: the adapter allowlists 15 current CC BY 4.0 zones and fails closed if the response license changes. See [European markets](EUROPEAN_MARKETS.md).
+The parser preserves each Period's actual UTC start/end and point positions. It crops adjacent publication days, deduplicates identical series and rejects conflicting primary prices. Primary sequence 1 is explicitly requested for AT and DE-LU; secondary sequences are excluded when returned elsewhere. A03 change points extend to the next position or Period end; A01 fixed points do not fill gaps. Native 15-, 30- and 60-minute resolutions come from XML, rather than assumptions about the country. Longer prices are held constant on a 15-minute display grid. Switzerland and Ireland returned hourly data in the live check. DST days have 92 or 100 display intervals.
 
-The delivery date is interpreted in the bidding zone's local timezone by the provider. ElecMarket independently generates midnight-to-midnight UTC intervals using the catalogue timezone and requires exact alignment. Dates from 1 October 2025 onward are supported. Switzerland has native hourly data: each published hourly value is held constant over four display quarters, explicitly labelled. Other connected zones require native quarter-hour values. Missing hourly data leaves all four corresponding display intervals missing.
+Official references: [query/response conventions](https://transparencyplatform.zendesk.com/hc/en-us/articles/15727773247124-Query-Response) and [available query parameters](https://transparencyplatform.zendesk.com/hc/en-us/articles/15856744319380-Available-Parameters). ENTSO-E may return complete publication days and several time series; response ordering is not a price-selection rule. Commercial reuse remains subject to the provider's applicable open-data terms.
 
 ## Availability contract
 
 `GET /api/prices?date=2026-09-11&zone=DK1` returns (zone defaults to BE):
 
 - `status`: `available`, `partial`, `not_published`, `rate_limited` or `unavailable`.
-- `date`, `bidding_zone`, `timezone`, display `interval_minutes`, `native_interval_minutes`, native expected/available counts, and `unit`.
+- `date`, `bidding_zone`, local `timezone`, `delivery_timezone`, UTC `delivery_start`/`delivery_end`, `native_resolutions_minutes`, display `interval_minutes`, `native_interval_minutes`, native expected/available counts, and `unit`.
 - `expected_intervals` and `available_intervals` (92, 96 or 100 for a complete day).
 - `intervals`: UTC `start` and `price_eur_mwh`; unavailable values are null, never zero.
 - Source URL, attribution, response license, retrieval time and content-based snapshot ID.
 - `from_cache`, retry timing and, for cached checks, expiry metadata.
 
-The adapter rejects invalid units, duplicate/wrong-day/off-grid timestamps, nonnumeric/nonfinite prices and inconsistent arrays. Zero and negative prices are valid. The declared native-resolution requirement means missing intervals remain missing, including provider outages or delayed publication.
+The adapter rejects invalid units, conflicting primary series, duplicate positions, off-grid timestamps, nonnumeric/nonfinite prices and inconsistent arrays. Adjacent publication days are cropped using their real timestamps. Zero and negative prices are valid. Missing native intervals remain missing, including provider outages or delayed publication.
 
 For dates beyond tomorrow, no upstream request is made and availability is `not_published`. A 404 is likewise not a successful zero-price response. 429 responses honor numeric or HTTP-date Retry-After. Other network/protocol failures are shown as unavailable. None silently falls back to sample data.
 
@@ -29,7 +29,7 @@ For dates beyond tomorrow, no upstream request is made and availability is `not_
 
 ## Cache and refresh
 
-Successful curves are cached for 900 seconds; partial, empty and failed responses for 60 seconds, unless the provider requests a longer delay. Cache keys include zone and date; snapshot hashes include zone, provider and native resolution. Provider 429 cooldowns are respected per provider. Separate databases/deployments behind one IP would need a shared distributed limiter.
+Successful curves are cached for 900 seconds; partial, empty and failed responses for 60 seconds, unless the provider requests a longer delay. Cache keys include parser version, zone and date, so earlier incorrectly parsed curves are ignored; snapshot hashes include zone, provider and native resolution. Provider 429 cooldowns are respected per provider. Separate databases/deployments behind one IP would need a shared distributed limiter.
 
 Expired cached values are not silently served as current after an upstream error. Prices do not become predictions when they are missing. The UI refreshes according to cache/retry timing while open; this release does not add a background cloud scheduler. A manual check respects the cache and cannot bypass the provider limit.
 
