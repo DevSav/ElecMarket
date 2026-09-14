@@ -16,16 +16,16 @@ Flanders, Wallonia and Brussels need separate verification. The Flemish regulato
 
 Retail dynamic prices differ from wholesale prices. Build a contract-versioned all-in tariff ledger and reconcile imports/exports to bills. Start with [CREG's dynamic-contract information](https://www.creg.be/nl/contract-met-dynamische-elektriciteitsprijs). Official regional calculations are not implemented here.
 
-Select the next country based on partners and measured savings potential. The free wholesale explorer covers 15 countries, with partial coverage where noted. Detailed household optimisation still accepts BE only; foreign views never inherit Belgian tariffs.
+Select detailed retail countries based on partners and measured savings potential. The free wholesale explorer covers 29 European countries through ENTSO-E, requiring a server token. Detailed household optimisation still accepts BE only; foreign views never inherit Belgian tariffs.
 
 ## Forecasting and optimization strategy
 
-Implemented in v0.2: the Belgian published-price path now retrieves Energy-Charts/SMARD data and converts the full curve with user-supplied contract formulas. Load/PV forecasts, account-specific tariffs and historical forecast-vintage archives remain next steps; no price forecasting is needed for the published horizon.
+Implemented in v0.2: the published-price path retrieves ENTSO-E data and converts the full curve with user-supplied contract formulas. Load/PV forecasts, account-specific tariffs and historical forecast-vintage archives remain next steps; no price forecasting is needed for the published horizon.
 
 1. **Known prices first:** use published supplier/day-ahead interval prices. Forecast only the unknown horizon.
 2. **Household load:** seasonal baseline, regularized Ridge, then gradient boosting if it wins out of sample. The first two exist as offline candidates. Add weather, holidays and occupancy only with causal provenance and consent.
 3. **Solar:** physical PV model using array location, orientation, tilt, inverter limits and forecast weather; learn residual corrections after collecting site history. PVGIS supports physical/climatological modeling, not tomorrow's weather. See [JRC PVGIS API](https://joint-research-centre.ec.europa.eu/photovoltaic-geographical-information-system-pvgis/using-pvgis-5/api-non-interactive-service_en?prefLang=hu).
-4. **Unknown prices:** baseline/Ridge, then gradient boosting with lagged regional prices and forecast load/renewables. Judge monetary regret as well as MAE. [ENTSO-E's API guide](https://transparency.entsoe.eu/content/static_content/download?path=%2FStatic+content%2Fweb+api%2FIG-for-TP-data-extraction-process.pdf) is a future alternative provider reference. The current published Belgian feed is Energy-Charts/SMARD; unknown horizons are explicitly unavailable rather than replaced by a price forecast.
+4. **Unknown prices:** baseline/Ridge, then gradient boosting with lagged regional prices and forecast load/renewables. Judge monetary regret as well as MAE. The current published-price feed is ENTSO-E A44 day-ahead prices; unknown horizons are explicitly unavailable rather than replaced by a price forecast.
 5. **Uncertainty:** coherent load/PV/price scenarios from out-of-sample residual blocks or calibrated quantiles. Measure coverage and sharpness across seasons/households. Model disagreement is not a confidence interval.
 6. **Control:** physics-constrained optimization with receding horizon. Update telemetry and forecasts every 15 minutes, plan 24–48 hours, execute only the next interval. A future stochastic version must share the first action across scenarios and can use CVaR to limit tail costs. The deterministic engine is the current baseline.
 

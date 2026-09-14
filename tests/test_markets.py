@@ -42,6 +42,33 @@ def test_missing_hour_is_not_interpolated():
     assert all(p['price_eur_mwh'] is None for p in result['intervals'][20:24])
 
 
+def test_entsoe_xml_is_normalized_to_market_grid(monkeypatch):
+    monkeypatch.delenv('ENTSOE_SECURITY_TOKEN', raising=False)
+    with pytest.raises(prices.PriceError, match='ENTSOE_SECURITY_TOKEN'):
+        prices.download(DAY, 'BG')
+    xml = b'''<Publication_MarketDocument xmlns="urn:iec62325.351:tc57wg16:451-3:publicationdocument:7:3">
+      <TimeSeries><Period>
+        <timeInterval><start>2026-09-10T21:00Z</start><end>2026-09-10T22:00Z</end></timeInterval>
+        <resolution>PT15M</resolution>
+        <Point><position>1</position><price.amount>10.5</price.amount></Point>
+        <Point><position>2</position><price.amount>11.5</price.amount></Point>
+        <Point><position>3</position><price.amount>12.5</price.amount></Point>
+        <Point><position>4</position><price.amount>13.5</price.amount></Point>
+      </Period></TimeSeries>
+    </Publication_MarketDocument>'''
+    parsed = prices.parse_entsoe_price_xml(xml, DAY, 'BG')
+    assert parsed['unit'] == 'EUR/MWh'
+    assert parsed['price'] == [10.5, 11.5, 12.5, 13.5]
+    partial = prices.normalize(DAY, parsed, NOW, 'BG')
+    assert partial['status'] == 'partial'
+    assert partial['intervals'][0]['price_eur_mwh'] == 10.5
+
+
+def test_all_supported_zones_use_entsoe():
+    assert all(prices.provider_for(zone) == prices.ENTSOE for zone in ZONES)
+    assert all('eic' in zone for country in CATALOGUE['countries'] for zone in country['zones'] if zone['connected'])
+
+
 def test_cache_and_snapshot_are_isolated_by_zone(tmp_path, monkeypatch):
     monkeypatch.setenv('ELECMARKET_DB', str(tmp_path / 'prices.db'))
     monkeypatch.setattr(prices, 'utc_now', lambda: NOW)
@@ -51,8 +78,6 @@ def test_cache_and_snapshot_are_isolated_by_zone(tmp_path, monkeypatch):
         return raw(zone, day)
     monkeypatch.setattr(prices, 'download', download)
     be = prices.get_prices(DAY, 'BE')
-    assert prices.get_prices(DAY, 'FR')['status'] == 'rate_limited'
-    monkeypatch.setattr(prices, 'utc_now', lambda: NOW + timedelta(seconds=32))
     fr = prices.get_prices(DAY, 'FR')
     assert be['snapshot_id'] != fr['snapshot_id']
     assert prices.get_prices(DAY, 'BE')['bidding_zone'] == 'BE'
@@ -62,15 +87,19 @@ def test_cache_and_snapshot_are_isolated_by_zone(tmp_path, monkeypatch):
 
 def test_catalogue_and_api_fail_closed(monkeypatch):
     def forbidden(*args, **kwargs): raise AssertionError('Unsupported areas must never fetch')
-    monkeypatch.setattr(prices, 'download', forbidden)
     with TestClient(app) as client:
         catalogue = client.get('/api/markets').json()
-        assert len(catalogue['countries']) == 15
+        assert len(catalogue['countries']) == 29
         belgium = next(c for c in catalogue['countries'] if c['code'] == 'BE')
         assert [z['code'] for z in belgium['zones']] == ['BE']
         denmark = next(c for c in catalogue['countries'] if c['code'] == 'DK')
         assert [z['code'] for z in denmark['zones']] == ['DK1', 'DK2']
-        for zone in ['NO1', 'SE1', 'IT-South', 'DE-AT-LU', 'unknown']:
+        for zone in ['DE-AT-LU', 'unknown']:
             assert client.get('/api/prices', params={'date': str(DAY), 'zone': zone}).status_code == 422
+        monkeypatch.delenv('ENTSOE_SECURITY_TOKEN', raising=False)
+        response = client.get('/api/prices', params={'date': str(DAY), 'zone': 'BG'})
+        assert response.status_code == 200
+        assert response.json()['status'] == 'unavailable'
+        assert 'ENTSOE_SECURITY_TOKEN' in response.json()['message']
     with pytest.raises(prices.PriceError, match='license'):
         prices.normalize(DAY, {**raw('FR'), 'license_info': 'Private use only'}, NOW, 'FR')

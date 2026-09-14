@@ -1,7 +1,7 @@
 {
   "checked_on": "2026-09-11",
-  "source": "https://api.energy-charts.info/",
-  "license": "CC BY 4.0",
+  "source": "https://web-api.tp.entsoe.eu/api",
+  "license": "ENTSO-E Transparency Platform open data / CC BY 4.0 reuse list",
   "countries": [
     {
       "name": "Austria",
@@ -16,14 +16,17 @@
           ],
           "connected": true,
           "resolution_minutes": 15,
-          "timezone": "Europe/Vienna"
+          "timezone": "Europe/Vienna",
+          "provider": "entsoe",
+          "eic": "10YAT-APG------L"
         }
       ],
       "center": [
         14,
         47.7
       ],
-      "zoom": 9
+      "zoom": 9,
+      "note": "Uses ENTSO-E Transparency Platform day-ahead prices. Configure ENTSOE_SECURITY_TOKEN in .env."
     },
     {
       "name": "Belgium",
@@ -38,14 +41,17 @@
           ],
           "connected": true,
           "resolution_minutes": 15,
-          "timezone": "Europe/Brussels"
+          "timezone": "Europe/Brussels",
+          "provider": "entsoe",
+          "eic": "10YBE----------2"
         }
       ],
       "center": [
         4.6,
         50.7
       ],
-      "zoom": 12
+      "zoom": 12,
+      "note": "Uses ENTSO-E Transparency Platform day-ahead prices. Configure ENTSOE_SECURITY_TOKEN in .env."
     },
     {
       "name": "Switzerland",
@@ -60,14 +66,17 @@
           ],
           "connected": true,
           "resolution_minutes": 60,
-          "timezone": "Europe/Zurich"
+          "timezone": "Europe/Zurich",
+          "provider": "entsoe",
+          "eic": "10YCH-SWISSGRIDZ"
         }
       ],
       "center": [
         8.2,
         46.8
       ],
-      "zoom": 10
+      "zoom": 10,
+      "note": "Uses ENTSO-E Transparency Platform day-ahead prices. Configure ENTSOE_SECURITY_TOKEN in .env."
     },
     {
       "name": "Czechia",
@@ -82,14 +91,17 @@
           ],
           "connected": true,
           "resolution_minutes": 15,
-          "timezone": "Europe/Prague"
+          "timezone": "Europe/Prague",
+          "provider": "entsoe",
+          "eic": "10YCZ-CEPS-----N"
         }
       ],
       "center": [
         15.4,
         49.8
       ],
-      "zoom": 9
+      "zoom": 9,
+      "note": "Uses ENTSO-E Transparency Platform day-ahead prices. Configure ENTSOE_SECURITY_TOKEN in .env."
     },
     {
       "name": "Germany",
@@ -104,14 +116,17 @@
           ],
           "connected": true,
           "resolution_minutes": 15,
-          "timezone": "Europe/Berlin"
+          "timezone": "Europe/Berlin",
+          "provider": "entsoe",
+          "eic": "10Y1001A1001A82H"
         }
       ],
       "center": [
         10.4,
         51.1
       ],
-      "zoom": 5
+      "zoom": 5,
+      "note": "Uses ENTSO-E Transparency Platform day-ahead prices. Configure ENTSOE_SECURITY_TOKEN in .env."
     },
     {
       "name": "Luxembourg",
@@ -126,14 +141,17 @@
           ],
           "connected": true,
           "resolution_minutes": 15,
-          "timezone": "Europe/Berlin"
+          "timezone": "Europe/Berlin",
+          "provider": "entsoe",
+          "eic": "10Y1001A1001A82H"
         }
       ],
       "center": [
         6.1,
         49.8
       ],
-      "zoom": 16
+      "zoom": 16,
+      "note": "Uses ENTSO-E Transparency Platform day-ahead prices. Configure ENTSOE_SECURITY_TOKEN in .env."
     },
     {
       "name": "France",
@@ -148,14 +166,17 @@
           ],
           "connected": true,
           "resolution_minutes": 15,
-          "timezone": "Europe/Paris"
+          "timezone": "Europe/Paris",
+          "provider": "entsoe",
+          "eic": "10YFR-RTE------C"
         }
       ],
       "center": [
         2.4,
         46.5
       ],
-      "zoom": 5
+      "zoom": 5,
+      "note": "Uses ENTSO-E Transparency Platform day-ahead prices. Configure ENTSOE_SECURITY_TOKEN in .env."
     },
     {
       "name": "Hungary",
@@ -170,14 +191,17 @@
           ],
           "connected": true,
           "resolution_minutes": 15,
-          "timezone": "Europe/Budapest"
+          "timezone": "Europe/Budapest",
+          "provider": "entsoe",
+          "eic": "10YHU-MAVIR----U"
         }
       ],
       "center": [
         19.5,
         47.2
       ],
-      "zoom": 8
+      "zoom": 8,
+      "note": "Uses ENTSO-E Transparency Platform day-ahead prices. Configure ENTSOE_SECURITY_TOKEN in .env."
     },
     {
       "name": "Netherlands",
@@ -192,14 +216,17 @@
           ],
           "connected": true,
           "resolution_minutes": 15,
-          "timezone": "Europe/Amsterdam"
+          "timezone": "Europe/Amsterdam",
+          "provider": "entsoe",
+          "eic": "10YNL----------L"
         }
       ],
       "center": [
         5.4,
         52.2
       ],
-      "zoom": 10
+      "zoom": 10,
+      "note": "Uses ENTSO-E Transparency Platform day-ahead prices. Configure ENTSOE_SECURITY_TOKEN in .env."
     },
     {
       "name": "Poland",
@@ -214,14 +241,17 @@
           ],
           "connected": true,
           "resolution_minutes": 15,
-          "timezone": "Europe/Warsaw"
+          "timezone": "Europe/Warsaw",
+          "provider": "entsoe",
+          "eic": "10YPL-AREA-----S"
         }
       ],
       "center": [
         19,
         52
       ],
-      "zoom": 5
+      "zoom": 5,
+      "note": "Uses ENTSO-E Transparency Platform day-ahead prices. Configure ENTSOE_SECURITY_TOKEN in .env."
     },
     {
       "name": "Slovenia",
@@ -236,14 +266,17 @@
           ],
           "connected": true,
           "resolution_minutes": 15,
-          "timezone": "Europe/Ljubljana"
+          "timezone": "Europe/Ljubljana",
+          "provider": "entsoe",
+          "eic": "10YSI-ELES-----O"
         }
       ],
       "center": [
         14.8,
         46.1
       ],
-      "zoom": 12
+      "zoom": 12,
+      "note": "Uses ENTSO-E Transparency Platform day-ahead prices. Configure ENTSOE_SECURITY_TOKEN in .env."
     },
     {
       "name": "Denmark",
@@ -258,7 +291,9 @@
           ],
           "connected": true,
           "resolution_minutes": 15,
-          "timezone": "Europe/Copenhagen"
+          "timezone": "Europe/Copenhagen",
+          "provider": "entsoe",
+          "eic": "10YDK-1--------W"
         },
         {
           "code": "DK2",
@@ -269,14 +304,17 @@
           ],
           "connected": true,
           "resolution_minutes": 15,
-          "timezone": "Europe/Copenhagen"
+          "timezone": "Europe/Copenhagen",
+          "provider": "entsoe",
+          "eic": "10YDK-2--------M"
         }
       ],
       "center": [
         10.3,
         56
       ],
-      "zoom": 12
+      "zoom": 12,
+      "note": "Uses ENTSO-E Transparency Platform day-ahead prices. Configure ENTSOE_SECURITY_TOKEN in .env."
     },
     {
       "name": "Norway",
@@ -289,9 +327,11 @@
             11,
             60
           ],
-          "connected": false,
+          "connected": true,
           "resolution_minutes": 15,
-          "timezone": "Europe/Oslo"
+          "timezone": "Europe/Oslo",
+          "provider": "entsoe",
+          "eic": "10YNO-1--------2"
         },
         {
           "code": "NO2",
@@ -302,7 +342,9 @@
           ],
           "connected": true,
           "resolution_minutes": 15,
-          "timezone": "Europe/Oslo"
+          "timezone": "Europe/Oslo",
+          "provider": "entsoe",
+          "eic": "10YNO-2--------T"
         },
         {
           "code": "NO3",
@@ -311,9 +353,11 @@
             11,
             64
           ],
-          "connected": false,
+          "connected": true,
           "resolution_minutes": 15,
-          "timezone": "Europe/Oslo"
+          "timezone": "Europe/Oslo",
+          "provider": "entsoe",
+          "eic": "10YNO-3--------J"
         },
         {
           "code": "NO4",
@@ -322,9 +366,11 @@
             20,
             69
           ],
-          "connected": false,
+          "connected": true,
           "resolution_minutes": 15,
-          "timezone": "Europe/Oslo"
+          "timezone": "Europe/Oslo",
+          "provider": "entsoe",
+          "eic": "10YNO-4--------9"
         },
         {
           "code": "NO5",
@@ -333,16 +379,19 @@
             6,
             61.2
           ],
-          "connected": false,
+          "connected": true,
           "resolution_minutes": 15,
-          "timezone": "Europe/Oslo"
+          "timezone": "Europe/Oslo",
+          "provider": "entsoe",
+          "eic": "10Y1001A1001A48H"
         }
       ],
       "center": [
         12,
         64.5
       ],
-      "zoom": 4
+      "zoom": 4,
+      "note": "Uses ENTSO-E Transparency Platform day-ahead prices. Configure ENTSOE_SECURITY_TOKEN in .env."
     },
     {
       "name": "Sweden",
@@ -355,9 +404,11 @@
             21,
             67
           ],
-          "connected": false,
+          "connected": true,
           "resolution_minutes": 15,
-          "timezone": "Europe/Stockholm"
+          "timezone": "Europe/Stockholm",
+          "provider": "entsoe",
+          "eic": "10Y1001A1001A44P"
         },
         {
           "code": "SE2",
@@ -366,9 +417,11 @@
             17,
             63
           ],
-          "connected": false,
+          "connected": true,
           "resolution_minutes": 15,
-          "timezone": "Europe/Stockholm"
+          "timezone": "Europe/Stockholm",
+          "provider": "entsoe",
+          "eic": "10Y1001A1001A45N"
         },
         {
           "code": "SE3",
@@ -377,9 +430,11 @@
             15,
             59.5
           ],
-          "connected": false,
+          "connected": true,
           "resolution_minutes": 15,
-          "timezone": "Europe/Stockholm"
+          "timezone": "Europe/Stockholm",
+          "provider": "entsoe",
+          "eic": "10Y1001A1001A46L"
         },
         {
           "code": "SE4",
@@ -390,14 +445,17 @@
           ],
           "connected": true,
           "resolution_minutes": 15,
-          "timezone": "Europe/Stockholm"
+          "timezone": "Europe/Stockholm",
+          "provider": "entsoe",
+          "eic": "10Y1001A1001A47J"
         }
       ],
       "center": [
         17,
         62
       ],
-      "zoom": 4
+      "zoom": 4,
+      "note": "Uses ENTSO-E Transparency Platform day-ahead prices. Configure ENTSOE_SECURITY_TOKEN in .env."
     },
     {
       "name": "Italy",
@@ -412,7 +470,9 @@
           ],
           "connected": true,
           "resolution_minutes": 15,
-          "timezone": "Europe/Rome"
+          "timezone": "Europe/Rome",
+          "provider": "entsoe",
+          "eic": "10Y1001A1001A73I"
         },
         {
           "code": "IT-Centre-North",
@@ -421,9 +481,11 @@
             11.5,
             43.6
           ],
-          "connected": false,
+          "connected": true,
           "resolution_minutes": 15,
-          "timezone": "Europe/Rome"
+          "timezone": "Europe/Rome",
+          "provider": "entsoe",
+          "eic": "10Y1001A1001A70O"
         },
         {
           "code": "IT-Centre-South",
@@ -432,9 +494,11 @@
             13,
             42
           ],
-          "connected": false,
+          "connected": true,
           "resolution_minutes": 15,
-          "timezone": "Europe/Rome"
+          "timezone": "Europe/Rome",
+          "provider": "entsoe",
+          "eic": "10Y1001A1001A71M"
         },
         {
           "code": "IT-South",
@@ -443,9 +507,11 @@
             16,
             41
           ],
-          "connected": false,
+          "connected": true,
           "resolution_minutes": 15,
-          "timezone": "Europe/Rome"
+          "timezone": "Europe/Rome",
+          "provider": "entsoe",
+          "eic": "10Y1001A1001A788"
         },
         {
           "code": "IT-Calabria",
@@ -454,9 +520,11 @@
             16.3,
             39
           ],
-          "connected": false,
+          "connected": true,
           "resolution_minutes": 15,
-          "timezone": "Europe/Rome"
+          "timezone": "Europe/Rome",
+          "provider": "entsoe",
+          "eic": "10Y1001C--00096J"
         },
         {
           "code": "IT-Sicily",
@@ -465,9 +533,11 @@
             14,
             37.5
           ],
-          "connected": false,
+          "connected": true,
           "resolution_minutes": 15,
-          "timezone": "Europe/Rome"
+          "timezone": "Europe/Rome",
+          "provider": "entsoe",
+          "eic": "10Y1001A1001A75E"
         },
         {
           "code": "IT-Sardinia",
@@ -476,9 +546,11 @@
             9,
             40
           ],
-          "connected": false,
+          "connected": true,
           "resolution_minutes": 15,
-          "timezone": "Europe/Rome"
+          "timezone": "Europe/Rome",
+          "provider": "entsoe",
+          "eic": "10Y1001A1001A74G"
         }
       ],
       "center": [
@@ -486,7 +558,357 @@
         42
       ],
       "zoom": 6,
-      "note": "This is the North zonal wholesale price, not the national PUN Index GME. A retail contract may follow a different index."
+      "note": "Uses ENTSO-E Transparency Platform day-ahead prices. Configure ENTSOE_SECURITY_TOKEN in .env. Italian zonal prices are not the national PUN Index GME; a retail contract may follow a different index."
+    },
+    {
+      "name": "Bulgaria",
+      "code": "BG",
+      "zones": [
+        {
+          "code": "BG",
+          "label": "Bulgaria",
+          "center": [
+            25.5,
+            42.7
+          ],
+          "connected": true,
+          "resolution_minutes": 15,
+          "timezone": "Europe/Sofia",
+          "provider": "entsoe",
+          "eic": "10YCA-BULGARIA-R"
+        }
+      ],
+      "center": [
+        25.5,
+        42.7
+      ],
+      "zoom": 8,
+      "note": "Uses ENTSO-E Transparency Platform day-ahead prices. Configure ENTSOE_SECURITY_TOKEN in .env."
+    },
+    {
+      "name": "Croatia",
+      "code": "HR",
+      "zones": [
+        {
+          "code": "HR",
+          "label": "Croatia",
+          "center": [
+            16.4,
+            45.1
+          ],
+          "connected": true,
+          "resolution_minutes": 15,
+          "timezone": "Europe/Zagreb",
+          "provider": "entsoe",
+          "eic": "10YHR-HEP------M"
+        }
+      ],
+      "center": [
+        16.4,
+        45.1
+      ],
+      "zoom": 8,
+      "note": "Uses ENTSO-E Transparency Platform day-ahead prices. Configure ENTSOE_SECURITY_TOKEN in .env."
+    },
+    {
+      "name": "Cyprus",
+      "code": "CY",
+      "zones": [
+        {
+          "code": "CY",
+          "label": "Cyprus",
+          "center": [
+            33.2,
+            35
+          ],
+          "connected": true,
+          "resolution_minutes": 15,
+          "timezone": "Asia/Nicosia",
+          "provider": "entsoe",
+          "eic": "10YCY-1001A0003J"
+        }
+      ],
+      "center": [
+        33.2,
+        35
+      ],
+      "zoom": 11,
+      "note": "Uses ENTSO-E Transparency Platform day-ahead prices. Configure ENTSOE_SECURITY_TOKEN in .env."
+    },
+    {
+      "name": "Estonia",
+      "code": "EE",
+      "zones": [
+        {
+          "code": "EE",
+          "label": "Estonia",
+          "center": [
+            25.1,
+            58.7
+          ],
+          "connected": true,
+          "resolution_minutes": 15,
+          "timezone": "Europe/Tallinn",
+          "provider": "entsoe",
+          "eic": "10Y1001A1001A39I"
+        }
+      ],
+      "center": [
+        25.1,
+        58.7
+      ],
+      "zoom": 9,
+      "note": "Uses ENTSO-E Transparency Platform day-ahead prices. Configure ENTSOE_SECURITY_TOKEN in .env."
+    },
+    {
+      "name": "Finland",
+      "code": "FI",
+      "zones": [
+        {
+          "code": "FI",
+          "label": "Finland",
+          "center": [
+            26,
+            64.5
+          ],
+          "connected": true,
+          "resolution_minutes": 15,
+          "timezone": "Europe/Helsinki",
+          "provider": "entsoe",
+          "eic": "10YFI-1--------U"
+        }
+      ],
+      "center": [
+        26,
+        64.5
+      ],
+      "zoom": 5,
+      "note": "Uses ENTSO-E Transparency Platform day-ahead prices. Configure ENTSOE_SECURITY_TOKEN in .env."
+    },
+    {
+      "name": "Greece",
+      "code": "GR",
+      "zones": [
+        {
+          "code": "GR",
+          "label": "Greece",
+          "center": [
+            22,
+            39
+          ],
+          "connected": true,
+          "resolution_minutes": 15,
+          "timezone": "Europe/Athens",
+          "provider": "entsoe",
+          "eic": "10YGR-HTSO-----Y"
+        }
+      ],
+      "center": [
+        22,
+        39
+      ],
+      "zoom": 7,
+      "note": "Uses ENTSO-E Transparency Platform day-ahead prices. Configure ENTSOE_SECURITY_TOKEN in .env."
+    },
+    {
+      "name": "Ireland",
+      "code": "IE",
+      "zones": [
+        {
+          "code": "IE",
+          "label": "Ireland",
+          "center": [
+            -8,
+            53.3
+          ],
+          "connected": true,
+          "resolution_minutes": 15,
+          "timezone": "Europe/Dublin",
+          "provider": "entsoe",
+          "eic": "10Y1001A1001A59C"
+        }
+      ],
+      "center": [
+        -8,
+        53.3
+      ],
+      "zoom": 8,
+      "note": "Uses ENTSO-E Transparency Platform day-ahead prices. Configure ENTSOE_SECURITY_TOKEN in .env."
+    },
+    {
+      "name": "Latvia",
+      "code": "LV",
+      "zones": [
+        {
+          "code": "LV",
+          "label": "Latvia",
+          "center": [
+            24.6,
+            56.9
+          ],
+          "connected": true,
+          "resolution_minutes": 15,
+          "timezone": "Europe/Riga",
+          "provider": "entsoe",
+          "eic": "10YLV-1001A00074"
+        }
+      ],
+      "center": [
+        24.6,
+        56.9
+      ],
+      "zoom": 9,
+      "note": "Uses ENTSO-E Transparency Platform day-ahead prices. Configure ENTSOE_SECURITY_TOKEN in .env."
+    },
+    {
+      "name": "Lithuania",
+      "code": "LT",
+      "zones": [
+        {
+          "code": "LT",
+          "label": "Lithuania",
+          "center": [
+            23.9,
+            55.2
+          ],
+          "connected": true,
+          "resolution_minutes": 15,
+          "timezone": "Europe/Vilnius",
+          "provider": "entsoe",
+          "eic": "10YLT-1001A0008Q"
+        }
+      ],
+      "center": [
+        23.9,
+        55.2
+      ],
+      "zoom": 9,
+      "note": "Uses ENTSO-E Transparency Platform day-ahead prices. Configure ENTSOE_SECURITY_TOKEN in .env."
+    },
+    {
+      "name": "Malta",
+      "code": "MT",
+      "zones": [
+        {
+          "code": "MT",
+          "label": "Malta",
+          "center": [
+            14.4,
+            35.9
+          ],
+          "connected": true,
+          "resolution_minutes": 15,
+          "timezone": "Europe/Malta",
+          "provider": "entsoe",
+          "eic": "10Y1001A1001A93C"
+        }
+      ],
+      "center": [
+        14.4,
+        35.9
+      ],
+      "zoom": 20,
+      "note": "Uses ENTSO-E Transparency Platform day-ahead prices. Configure ENTSOE_SECURITY_TOKEN in .env."
+    },
+    {
+      "name": "Portugal",
+      "code": "PT",
+      "zones": [
+        {
+          "code": "PT",
+          "label": "Portugal",
+          "center": [
+            -8,
+            39.6
+          ],
+          "connected": true,
+          "resolution_minutes": 15,
+          "timezone": "Europe/Lisbon",
+          "provider": "entsoe",
+          "eic": "10YPT-REN------W"
+        }
+      ],
+      "center": [
+        -8,
+        39.6
+      ],
+      "zoom": 7,
+      "note": "Uses ENTSO-E Transparency Platform day-ahead prices. Configure ENTSOE_SECURITY_TOKEN in .env."
+    },
+    {
+      "name": "Romania",
+      "code": "RO",
+      "zones": [
+        {
+          "code": "RO",
+          "label": "Romania",
+          "center": [
+            25,
+            45.9
+          ],
+          "connected": true,
+          "resolution_minutes": 15,
+          "timezone": "Europe/Bucharest",
+          "provider": "entsoe",
+          "eic": "10YRO-TEL------P"
+        }
+      ],
+      "center": [
+        25,
+        45.9
+      ],
+      "zoom": 7,
+      "note": "Uses ENTSO-E Transparency Platform day-ahead prices. Configure ENTSOE_SECURITY_TOKEN in .env."
+    },
+    {
+      "name": "Slovakia",
+      "code": "SK",
+      "zones": [
+        {
+          "code": "SK",
+          "label": "Slovakia",
+          "center": [
+            19.5,
+            48.7
+          ],
+          "connected": true,
+          "resolution_minutes": 15,
+          "timezone": "Europe/Bratislava",
+          "provider": "entsoe",
+          "eic": "10YSK-SEPS-----K"
+        }
+      ],
+      "center": [
+        19.5,
+        48.7
+      ],
+      "zoom": 9,
+      "note": "Uses ENTSO-E Transparency Platform day-ahead prices. Configure ENTSOE_SECURITY_TOKEN in .env."
+    },
+    {
+      "name": "Spain",
+      "code": "ES",
+      "zones": [
+        {
+          "code": "ES",
+          "label": "Spain",
+          "center": [
+            -3.5,
+            40.2
+          ],
+          "connected": true,
+          "resolution_minutes": 15,
+          "timezone": "Europe/Madrid",
+          "provider": "entsoe",
+          "eic": "10YES-REE------0"
+        }
+      ],
+      "center": [
+        -3.5,
+        40.2
+      ],
+      "zoom": 6,
+      "note": "Uses ENTSO-E Transparency Platform day-ahead prices. Configure ENTSOE_SECURITY_TOKEN in .env."
     }
   ]
 }

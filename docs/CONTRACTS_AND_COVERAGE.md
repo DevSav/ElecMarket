@@ -4,9 +4,9 @@ Checked 6 September 2026. The landing page is `/`; the planner is `/planner`. Ol
 
 ## Geography
 
-The landing page projects geographic coordinates onto a local canvas sphere. Europe supports capped drag and zoom. Selecting a country zooms toward it while keeping neighbouring countries visible. Movement and zoom are bounded around that country; neighbour clicks cannot change selection. Recenter keeps the selection; Back to Europe unlocks it. Keyboard arrows and reduced-motion preferences are supported.
+The landing page projects geographic coordinates onto a local canvas sphere. Europe supports capped drag and zoom. Selecting a country zooms toward it while keeping neighbouring countries visible. Movement and zoom are bounded around that country; another visible connected country can be selected directly. Recenter keeps the current selection; Back to Europe returns to the full map. Keyboard arrows and reduced-motion preferences are supported.
 
-Single-zone countries open prices directly. Multi-zone countries show named bidding-area controls and geographic markers, not invented boundary polygons. Green indicates connected wholesale coverage; pale green indicates partial country coverage. See [European markets](EUROPEAN_MARKETS.md) for the full list and provenance.
+Single-zone countries open prices directly. Multi-zone countries show named bidding-area controls and geographic markers, not invented boundary polygons. Green indicates connected wholesale coverage; pale green indicates partial country coverage. Live prices use ENTSO-E and require `ENTSOE_SECURITY_TOKEN` in local `.env`. See [European markets](EUROPEAN_MARKETS.md) for the full list and provenance.
 
 Flanders, Wallonia and Brussels share BE. Their administrative geography is no longer a wholesale selection step. Region is asked only inside the optional Belgian retail personalisation flow, where supplier availability, distribution charges and other contract conditions differ. Region alone cannot determine a customer's DSO or complete bill. Foreign wholesale views never activate Belgian tariff defaults.
 

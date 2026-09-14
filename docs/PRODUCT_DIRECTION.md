@@ -4,7 +4,7 @@
 
 | Audience | Useful outcome | Current status |
 | --- | --- | --- |
-| Household, free | Published prices, interactive chart, cheapest contiguous available charging window | Implemented for 15 European countries with partial zone coverage; wholesale timing, no bill estimate |
+| Household, free | Published prices, interactive chart, cheapest contiguous available charging window | Implemented for 29 European countries through ENTSO-E; wholesale timing, no bill estimate |
 | Personalised household | Reviewed contract upload, solar/EV/battery coordination, measured savings and eventual automation | Manual detailed planner preview exists; upload, automation and paid offering are planned; pricing undecided |
 | Business | Site and meter portfolios, demand constraints, contract reconciliation, operational schedules | Discovery/design stage |
 | Trading / aggregator | Probabilistic forecasts, pre-auction bidding, imbalance exposure and risk-constrained optimisation | Research/design stage; no execution or ML trading service |

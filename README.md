@@ -9,12 +9,23 @@ Current release: **local advisory pilot foundation**, not a live controller or a
 Python 3.11 recommended. From this repository:
 
 ```powershell
+cd C:\Users\20221005\source\repos\ElecMarket\product
 python -m venv .venv
 .venv\Scripts\python -m pip install -e ".[test]" -c constraints.txt
 .venv\Scripts\python -m uvicorn elecmarket.app:app --host 127.0.0.1 --port 8765
 ```
 
-Open **http://127.0.0.1:8765**. Configure your home and select **Create my energy plan**. No account, cloud credentials or Node build is needed. API documentation is at `/docs`.
+Open **http://127.0.0.1:8765**. Configure your home and select **Create my energy plan**. No account, cloud credentials or Node build is needed for the local app. API documentation is at `/docs`.
+
+European day-ahead prices use the ENTSO-E Transparency Platform API. Store your ENTSO-E token in the local ignored `.env` file:
+
+```powershell
+notepad .env
+```
+
+Set `ENTSOE_SECURITY_TOKEN=paste-your-token-here` in `.env`, save it, then start the server normally. A shell value like `$env:ENTSOE_SECURITY_TOKEN="..."` still works and overrides the file for that PowerShell session.
+
+To get that token later: register at <https://transparency.entsoe.eu/>, verify your email, then email `transparency@entsoe.eu` with subject `RESTful API access` and your registered email address in the body. After approval, generate the token under **My Account**.
 
 On macOS/Linux use `.venv/bin/python`. Run tests with `python -m pytest -q` in the activated environment.
 
@@ -33,7 +44,7 @@ On macOS/Linux use `.venv/bin/python`. Run tests with `python -m pytest -q` in t
 - Power limits, minimum EV charging power, efficiencies, wear, cycle cap and mutual exclusion.
 - Brussels local days including 92/100 intervals on DST changes. UTC storage, local display with offsets.
 - All-in fixed/dynamic interval prices, separate export prices and optional marginal peak cost.
-- Published Belgian day-ahead prices from Energy-Charts/SMARD, fetched automatically by the UI with coverage, source, timestamp and license. No API key is needed for the public feed.
+- Published European day-ahead prices from ENTSO-E, fetched automatically by the UI with coverage, source, timestamp and license. `ENTSOE_SECURITY_TOKEN` is loaded from local `.env`.
 - Configurable import/export multipliers and adders; complete price snapshots saved with plans. Missing or failed live feeds never silently become sample prices.
 - Illustrative load/solar profiles or imported JSON with strict alignment and issue-time metadata. Product plans always require published prices.
 - Cost breakdown, feasible comparison, chart, exact table and CSV export.
@@ -101,4 +112,4 @@ Detailed optimisation remains an optional advisory preview. Contract upload and 
 
 ## European wholesale coverage
 
-15 countries / 15 connected current bidding zones. Belgium opens directly. Denmark has DK1/DK2; Norway, Sweden and Italy show their actual zones with partial availability. Switzerland supplies hourly prices, explicitly labelled. Germany and Luxembourg share DE-LU. See [coverage and data verification](docs/EUROPEAN_MARKETS.md). Regional Belgian tariff selection is only required for the optional detailed planner. Other countries do not inherit Belgian tariffs.
+29 European countries are listed, with 42 unique connected ENTSO-E bidding-zone codes. Belgium opens directly. Denmark, Norway, Sweden and Italy show their actual price areas. Switzerland supplies hourly prices, explicitly labelled. Germany and Luxembourg share DE-LU. See [coverage and data verification](docs/EUROPEAN_MARKETS.md). Regional Belgian tariff selection is only required for the optional detailed planner. Other countries do not inherit Belgian tariffs.

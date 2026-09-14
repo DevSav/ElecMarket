@@ -1,13 +1,12 @@
-"""Published European day-ahead prices. Never fill missing market intervals.
-
-Energy-Charts /price: CC BY 4.0 allowlisted data from Bundesnetzagentur | SMARD.de.
-Provider docs: https://api.energy-charts.info/ . Cache is shared across processes.
-"""
+"""Published European day-ahead prices from ENTSO-E. Never fill missing intervals."""
 from datetime import date, datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 import hashlib
 import json
 import math
+import os
+import xml.etree.ElementTree as ET
+from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
@@ -17,10 +16,28 @@ from .models import Interval, Tariff, day_starts
 from .storage import connection
 from .markets import market_zone
 
-PROVIDER = "energy-charts"
-SOURCE = "Energy-Charts.info / Bundesnetzagentur | SMARD.de"
-ATTRIBUTION = "Belgian day-ahead prices: Bundesnetzagentur | SMARD.de, via Energy-Charts.info. CC BY 4.0. Retail prices are calculated by ElecMarket using your tariff settings."
+ENTSOE = "entsoe"
+SOURCE = "ENTSO-E Transparency Platform"
 CACHE_SECONDS = 900
+CACHE_VERSION = "entsoe-v1"
+
+
+def load_local_env():
+    env_path = Path(__file__).parents[1] / ".env"
+    if not env_path.exists():
+        return
+    for line in env_path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip().strip('"').strip("'")
+        if key and key not in os.environ:
+            os.environ[key] = value
+
+
+load_local_env()
 
 
 class PriceError(ValueError):
@@ -33,8 +50,22 @@ def utc_now():
     return datetime.now(timezone.utc)
 
 
+def provider_for(zone):
+    market_zone(zone)
+    return ENTSOE
+
+
 def source_url(day, zone="BE"):
-    return "https://api.energy-charts.info/price?" + urlencode({"bzn":zone, "start":day.isoformat(), "end":day.isoformat()})
+    area = market_zone(zone)
+    starts = day_starts(day, area["timezone"])
+    params = {
+        "documentType": "A44",
+        "in_Domain": area["eic"],
+        "out_Domain": area["eic"],
+        "periodStart": starts[0].astimezone(timezone.utc).strftime("%Y%m%d%H%M"),
+        "periodEnd": (starts[-1] + timedelta(minutes=15)).astimezone(timezone.utc).strftime("%Y%m%d%H%M"),
+    }
+    return "https://web-api.tp.entsoe.eu/api?" + urlencode(params)
 
 
 def empty_day(day, status, message, retry=60, zone="BE"):
@@ -48,10 +79,10 @@ def empty_day(day, status, message, retry=60, zone="BE"):
         message += f" Check again on {check_again:%d %b at %H:%M} {area['timezone']} time. Check after the usual afternoon publication; publication can be delayed."
     return {"date":day.isoformat(), "bidding_zone":zone, "timezone":area["timezone"],
         "check_again_at":check_again.isoformat() if check_again else None,
-        "status":status, "message":message, "provider":PROVIDER, "source_name":SOURCE,
+        "status":status, "message":message, "provider":ENTSOE, "source_name":SOURCE,
         "native_interval_minutes":area["resolution_minutes"],
         "native_expected_intervals":len(starts) // (area["resolution_minutes"] // 15), "native_available_intervals":0,
-        "source_url":source_url(day,zone), "attribution":f"{zone} day-ahead prices: Bundesnetzagentur | SMARD.de, via Energy-Charts.info. CC BY 4.0.",
+        "source_url":source_url(day,zone), "attribution":attribution(zone),
         "license_info":None, "license_url":"https://creativecommons.org/licenses/by/4.0/",
         "retrieved_at":None, "publication_time":None, "snapshot_id":None,
         "unit":"EUR/MWh", "interval_minutes":15, "expected_intervals":len(starts),
@@ -93,23 +124,67 @@ def normalize(day, raw, retrieved, zone="BE"):
     result.update({"available_intervals":count * stride, "native_available_intervals":count, "retrieved_at":retrieved.isoformat(), "license_info":license_info[:1000]})
     result["intervals"] = [{"start":(t+timedelta(minutes=15*j)).isoformat(), "price_eur_mwh":points.get(stamp)} for stamp,t in expected.items() for j in range(stride)]
     # Hash the curve, jurisdiction and license; retrieval time is separate from publication time.
-    canonical = json.dumps({"date":result["date"], "provider":PROVIDER, "license":license_info,
+    canonical = json.dumps({"date":result["date"], "provider":provider_for(zone), "license":license_info,
                             "bidding_zone":zone, "native_interval_minutes":area["resolution_minutes"],
                             "unit":result["unit"], "intervals":result["intervals"]},sort_keys=True)
     result["snapshot_id"] = hashlib.sha256(canonical.encode()).hexdigest()
     return result
 
 
+def attribution(zone):
+    market_zone(zone)
+    return f"{zone} day-ahead prices: ENTSO-E Transparency Platform. Open data under ENTSO-E terms; CC BY 4.0 reuse list."
+
+
+def parse_entsoe_price_xml(body, day, zone):
+    root = ET.fromstring(body)
+    if root.tag.endswith("Acknowledgement_MarketDocument"):
+        return {"unix_seconds": [], "price": [], "unit": "EUR/MWh", "license_info": "CC BY 4.0 via ENTSO-E Transparency Platform open data list"}
+    points = {}
+    for period in [el for el in root.iter() if el.tag.endswith("Period")]:
+        start_el = next((el for el in period.iter() if el.tag.endswith("start")), None)
+        resolution_el = next((el for el in period.iter() if el.tag.endswith("resolution")), None)
+        if start_el is None or resolution_el is None:
+            continue
+        start = datetime.fromisoformat(start_el.text.replace("Z", "+00:00"))
+        resolution = resolution_el.text
+        if resolution == "PT15M":
+            step = timedelta(minutes=15)
+        elif resolution == "PT30M":
+            step = timedelta(minutes=30)
+        elif resolution == "PT60M":
+            step = timedelta(hours=1)
+        else:
+            raise PriceError("The ENTSO-E price feed returned an unsupported resolution.")
+        for point in [el for el in period if el.tag.endswith("Point")]:
+            position_el = next((el for el in point if el.tag.endswith("position")), None)
+            price_el = next((el for el in point if el.tag.endswith("price.amount")), None)
+            if position_el is None or price_el is None:
+                continue
+            stamp = int((start + step * (int(position_el.text) - 1)).timestamp())
+            points[stamp] = float(price_el.text)
+    stamps = sorted(points)
+    return {
+        "unix_seconds": stamps,
+        "price": [points[s] for s in stamps],
+        "unit": "EUR/MWh",
+        "license_info": "CC BY 4.0 via ENTSO-E Transparency Platform open data list",
+    }
+
+
 def download(day, zone="BE"):
-    request = Request(source_url(day,zone),headers={"User-Agent":"ElecMarket/0.4.0 (Belgian household planner)", "Accept":"application/json"})
-    with urlopen(request,timeout=8) as response:
-        body = response.read(512_001)
-        if len(body)>512_000:
-            raise PriceError("The price provider returned an oversized response.")
+    token = os.environ.get("ENTSOE_SECURITY_TOKEN", "").strip()
+    if not token:
+        raise PriceError("ENTSO-E price zones require ENTSOE_SECURITY_TOKEN to be configured.")
+    request = Request(source_url(day,zone) + "&" + urlencode({"securityToken": token}), headers={"User-Agent":"ElecMarket/0.4.0 (European wholesale explorer)", "Accept":"application/xml"})
+    with urlopen(request,timeout=12) as response:
+        body = response.read(1_000_001)
+        if len(body)>1_000_000:
+            raise PriceError("The ENTSO-E price provider returned an oversized response.")
         try:
-            return json.loads(body)
-        except (ValueError,UnicodeError) as exc:
-            raise PriceError("The price provider returned an unreadable response.") from exc
+            return parse_entsoe_price_xml(body, day, zone)
+        except (ValueError, ET.ParseError) as exc:
+            raise PriceError("The ENTSO-E price provider returned an unreadable response.") from exc
 
 
 def retry_seconds(header, now):
@@ -125,7 +200,8 @@ def retry_seconds(header, now):
 
 def get_prices(day: date, zone="BE") -> dict:
     area = market_zone(zone)
-    cache_key = f"{zone}:{day.isoformat()}"
+    provider = provider_for(zone)
+    cache_key = f"{CACHE_VERSION}:{provider}:{zone}:{day.isoformat()}"
     def empty(status, message, retry=60):
         return empty_day(day,status,message,retry,zone)
     now = utc_now()
@@ -141,11 +217,10 @@ def get_prices(day: date, zone="BE") -> dict:
             payload = json.loads(cached[0])
             payload.update(from_cache=True, retry_after_seconds=max(1,math.ceil(cached[1]-now.timestamp())))
             return payload
-        gate = db.execute("SELECT next_request FROM provider_gate WHERE provider=?",(PROVIDER,)).fetchone()
+        gate = db.execute("SELECT next_request FROM provider_gate WHERE provider=?",(provider,)).fetchone()
         if gate and gate[0]>now.timestamp():
-            # Never promote an expired snapshot to current after an upstream failure.
+            # The gate is only written after an upstream 429, not before normal requests.
             return empty("rate_limited","The shared price feed is cooling down. Please retry shortly.",math.ceil(gate[0]-now.timestamp()))
-        db.execute("INSERT OR REPLACE INTO provider_gate VALUES (?,?)",(PROVIDER,now.timestamp()+31))
     try:
         payload = normalize(day,download(day,zone),utc_now(),zone)
     except HTTPError as exc:
@@ -155,7 +230,10 @@ def get_prices(day: date, zone="BE") -> dict:
             seconds = retry_seconds(exc.headers.get("Retry-After"),utc_now())
             payload = empty("rate_limited","The price provider is rate limiting requests. Retry after the indicated delay.",seconds)
             with connection() as db:
-                db.execute("UPDATE provider_gate SET next_request=MAX(next_request,?) WHERE provider=?",(utc_now().timestamp()+seconds,PROVIDER))
+                db.execute(
+                    "INSERT INTO provider_gate VALUES (?,?) ON CONFLICT(provider) DO UPDATE SET next_request=MAX(next_request,excluded.next_request)",
+                    (provider, utc_now().timestamp()+seconds),
+                )
         else:
             payload = empty("unavailable","The published-price provider is temporarily unavailable. No sample prices were substituted.")
     except (URLError,TimeoutError,OSError):

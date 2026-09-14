@@ -150,7 +150,7 @@ def test_retail_conversion_negative_prices_and_separate_export():
     assert retail_prices(Tariff(kind="fixed",fixed_import_eur_kwh=0.3),-200)==pytest.approx((0.3,0.05))
 
 
-def test_persistent_cache_and_shared_rate_limit(isolated,monkeypatch):
+def test_persistent_cache_does_not_block_new_selection(isolated,monkeypatch):
     calls=[]
     monkeypatch.setattr(prices,"download",lambda day, zone="BE":(calls.append(day),response_for(day))[1])
     first=prices.get_prices(DAY)
@@ -159,9 +159,9 @@ def test_persistent_cache_and_shared_rate_limit(isolated,monkeypatch):
     assert second["from_cache"] and first["snapshot_id"]==second["snapshot_id"]
     assert len(calls)==1
     other=prices.get_prices(DAY-timedelta(days=1))
-    assert other["status"]=="rate_limited" and len(calls)==1
+    assert other["status"]=="available" and len(calls)==2
     with connection() as db:
-        assert db.execute("SELECT COUNT(*) FROM price_cache").fetchone()[0]==1
+        assert db.execute("SELECT COUNT(*) FROM price_cache").fetchone()[0]==2
 
 
 def test_expired_cache_not_used_as_fresh_on_failure(isolated,monkeypatch):

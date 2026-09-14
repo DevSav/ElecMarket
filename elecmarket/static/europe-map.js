@@ -58,10 +58,9 @@ window.createEuropeMap = function (selectZone) {
   function drawFeature(feature, active = false) {
     const name = feature.properties.name || feature.properties.shapeName;
     const info = countryInfo(name);
-    const supported =
-      (stage === 1 || name === selectedCountry?.name) &&
-      info?.zones.some((z) => z.connected);
+    const supported = info?.zones.some((z) => z.connected);
     const partial = supported && info.zones.some((z) => !z.connected);
+    const selected = stage === 2 && name === selectedCountry?.name;
     for (const polygon of polygons(feature)) {
       const path = new Path2D();
       let visible = true,
@@ -99,8 +98,12 @@ window.createEuropeMap = function (selectZone) {
         ctx.shadowBlur = 14;
         ctx.shadowOffsetY = 7;
       }
-      ctx.fillStyle = active
-        ? "#6ecb88"
+      ctx.fillStyle = selected
+        ? active
+          ? "#1f7a43"
+          : "#2f8f50"
+        : active
+          ? "#6ecb88"
         : supported
           ? partial
             ? "#d3e6cf"
@@ -108,8 +111,14 @@ window.createEuropeMap = function (selectZone) {
           : "#e5eae0";
       ctx.fill(path, "evenodd");
       ctx.shadowColor = "transparent";
-      ctx.strokeStyle = active ? "#237844" : supported ? "#548663" : "#a9b9ab";
-      ctx.lineWidth = active ? 1.6 : 1;
+      ctx.strokeStyle = selected
+        ? "#165b33"
+        : active
+          ? "#237844"
+          : supported
+            ? "#548663"
+            : "#a9b9ab";
+      ctx.lineWidth = selected || active ? 1.6 : 1;
       ctx.stroke(path);
       ctx.restore();
     }
@@ -229,8 +238,11 @@ window.createEuropeMap = function (selectZone) {
             : "One wholesale price area - click to see prices"
         : "No price feed connected yet";
     if (stage === 2 && !hit?.zone)
-      $("country-state").textContent =
-        `View locked to ${selectedCountry.name}. Use Back to Europe to change country.`;
+      $("country-state").textContent = info
+        ? info.zones.some((z) => z.connected)
+          ? "Click to switch to this country"
+          : "No price feed connected yet"
+        : "No price feed connected yet";
     draw();
   }
   function select(hit) {
@@ -242,13 +254,12 @@ window.createEuropeMap = function (selectZone) {
           `${hit.zone.code} is not connected yet. We never substitute a neighbouring area's prices.`;
       return;
     }
-    if (stage === 2) {
-      $("map-status").textContent =
-        "Use Back to Europe to choose another country.";
-      return;
-    }
     const info = countryInfo(hit.name);
     if (!info) {
+      $("map-status").textContent = `${hit.name} is not connected yet.`;
+      return;
+    }
+    if (!info.zones.some((z) => z.connected)) {
       $("map-status").textContent = `${hit.name} is not connected yet.`;
       return;
     }
@@ -309,7 +320,7 @@ window.createEuropeMap = function (selectZone) {
       "aria-label",
       stage === 1
         ? "Europe map. Drag or use arrow keys to explore. Select a connected country, or use the location list."
-        : `${selectedCountry.name} and neighbouring countries. Drag or use arrow keys for bounded movement. Country selection is locked; use Back to Europe to change country.`,
+        : `${selectedCountry.name} and neighbouring countries. Drag or use arrow keys for bounded movement. Select another visible connected country or use Back to Europe for the full map.`,
     );
     $("zone-choices").hidden =
       stage === 1 || selectedCountry.zones.length === 1;
@@ -451,7 +462,7 @@ window.createEuropeMap = function (selectZone) {
     setData(world, marketData) {
       catalogue = marketData.countries;
       countries = world.length
-        ? world
+        ? world.filter((feature) => feature.properties.name !== "Russia")
         : catalogue.map((c) => ({
             properties: { name: c.name },
             geometry: { type: "MultiPolygon", coordinates: [] },

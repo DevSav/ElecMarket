@@ -4,7 +4,7 @@
 
 Endpoint: `https://api.energy-charts.info/price?bzn=BE&start=YYYY-MM-DD&end=YYYY-MM-DD`.
 
-Primary documentation: [Energy-Charts OpenAPI](https://api.energy-charts.info/openapi.json), checked 2026-09-06. The BE response and endpoint documentation identify the Belgian series as **CC BY 4.0 from Bundesnetzagentur | SMARD.de**, delivered through Energy-Charts.info. Attribution and the license link are displayed in the UI and retained with plans. Raw wholesale values are preserved; retailer-adjusted values are explicitly identified as ElecMarket calculations.
+Primary documentation: ENTSO-E Transparency Platform A44 day-ahead prices and legal/open-data terms, checked 2026-09-14. The app uses direct Transparency Platform access with `ENTSOE_SECURITY_TOKEN` loaded from local `.env`. Attribution and the license link are displayed in the UI and retained with plans. Raw wholesale values are preserved; retailer-adjusted values are explicitly identified as ElecMarket calculations.
 
 No credential is required for this public endpoint. It is not a supplier-account integration or a guaranteed service-level agreement. Provider documentation specifies a /price rate limit of two requests per minute and asks clients to honor Retry-After and cache results. Scale and availability arrangements must be assessed before commercial rollout. Do not assume other countries have Belgium's license: the adapter allowlists 15 current CC BY 4.0 zones and fails closed if the response license changes. See [European markets](EUROPEAN_MARKETS.md).
 
@@ -29,7 +29,7 @@ For dates beyond tomorrow, no upstream request is made and availability is `not_
 
 ## Cache and refresh
 
-Successful curves are cached for 900 seconds; partial, empty and failed responses for 60 seconds, unless the provider requests a longer delay. A SQLite transaction reserves a minimum 31-second gap between uncached upstream calls across zones, dates and processes sharing the database. Cache keys include zone and date; snapshot hashes include zone and native resolution. Provider 429 cooldowns extend that gate. Separate databases/deployments behind one IP would need a shared distributed limiter.
+Successful curves are cached for 900 seconds; partial, empty and failed responses for 60 seconds, unless the provider requests a longer delay. Cache keys include zone and date; snapshot hashes include zone, provider and native resolution. Provider 429 cooldowns are respected per provider. Separate databases/deployments behind one IP would need a shared distributed limiter.
 
 Expired cached values are not silently served as current after an upstream error. Prices do not become predictions when they are missing. The UI refreshes according to cache/retry timing while open; this release does not add a background cloud scheduler. A manual check respects the cache and cannot bypass the provider limit.
 
