@@ -116,7 +116,7 @@ def test_complete_price_days_and_dst(day,count):
     assert market["retrieved_at"]==NOW.isoformat()
 
 
-@pytest.mark.parametrize("problem",["units","license","duplicate","nan","boolean","wrong_day","misaligned","arrays","deprecated"])
+@pytest.mark.parametrize("problem",["units","license","duplicate","nan","boolean","misaligned","arrays","deprecated"])
 def test_untrusted_provider_data_is_rejected(problem):
     raw=response_for()
     if problem=="units":raw["unit"]="EUR/kWh"
@@ -124,11 +124,19 @@ def test_untrusted_provider_data_is_rejected(problem):
     if problem=="duplicate":raw["unix_seconds"][1]=raw["unix_seconds"][0]
     if problem=="nan":raw["price"][1]=float("nan")
     if problem=="boolean":raw["price"][1]=True
-    if problem=="wrong_day":raw["unix_seconds"][1]-=86400
     if problem=="misaligned":raw["unix_seconds"][1]+=1
     if problem=="arrays":raw["price"].pop()
     if problem=="deprecated":raw["deprecated"]=True
     with pytest.raises(PriceError):normalize(DAY,raw,NOW)
+
+
+def test_outside_day_points_are_ignored_and_missing_slots_remain_partial():
+    raw=response_for()
+    raw["unix_seconds"][1]-=86400
+    market=normalize(DAY,raw,NOW)
+    assert market["status"]=="partial"
+    assert market["available_intervals"]==95
+    assert market["intervals"][1]["price_eur_mwh"] is None
 
 
 def test_partial_data_is_not_filled():

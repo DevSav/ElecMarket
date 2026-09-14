@@ -110,8 +110,12 @@ def normalize(day, raw, retrieved, zone="BE"):
         if isinstance(stamp,bool) or not isinstance(stamp,(int,float)) or not math.isfinite(stamp) or stamp != int(stamp):
             raise PriceError("The price provider returned an invalid timestamp.")
         stamp = int(stamp)
-        if stamp not in expected or stamp in points:
-            raise PriceError("The price provider returned duplicate, misaligned or wrong-day intervals.")
+        if stamp % 900:
+            raise PriceError("The price provider returned misaligned intervals.")
+        if stamp not in expected:
+            continue
+        if stamp in points:
+            raise PriceError("The price provider returned duplicate intervals.")
         if value is not None and (isinstance(value,bool) or not isinstance(value,(int,float)) or not math.isfinite(value)):
             raise PriceError("The price provider returned a nonfinite or nonnumeric price.")
         points[stamp] = value

@@ -133,10 +133,10 @@
       .toISOString()
       .slice(0, 10);
     $("quick-day").replaceChildren(
-      new Option("Today", today),
+      new Option("Today / remaining day", today),
       new Option("Tomorrow", tomorrow),
     );
-    $("quick-day").selectedIndex = 1;
+    $("quick-day").selectedIndex = 0;
   }
   $("quick-day").addEventListener("change", loadQuickPrices);
   $("quick-refresh").addEventListener("click", loadQuickPrices);
