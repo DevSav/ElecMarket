@@ -5,6 +5,9 @@ import hashlib
 import json
 import math
 import os
+import socket
+import ssl
+import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from urllib.error import HTTPError, URLError
@@ -79,8 +82,11 @@ def empty_day(day, status, message, retry=60, zone="BE"):
     if status != "available":
         now = utc_now().astimezone(ZoneInfo(area.get("delivery_timezone", area["timezone"])))
         publication = datetime.combine(day-timedelta(days=1), datetime.min.time(), ZoneInfo(area.get("delivery_timezone", area["timezone"]))).replace(hour=14)
-        check_again = publication if status in ("not_published", "partial") and publication > now else now+timedelta(seconds=retry if status == "rate_limited" else max(retry,900))
-        message += f" Check again on {check_again:%d %b at %H:%M} {area.get('delivery_timezone', area['timezone'])} time. Check after the usual afternoon publication; publication can be delayed."
+        waiting_for_publication = status in ("not_published", "partial")
+        check_again = publication if waiting_for_publication and publication > now else now+timedelta(seconds=max(retry,900) if waiting_for_publication else retry)
+        message += f" Check again on {check_again:%d %b at %H:%M} {area.get('delivery_timezone', area['timezone'])} time."
+        if waiting_for_publication:
+            message += " Check after the usual afternoon publication; publication can be delayed."
     return {"date":day.isoformat(), "bidding_zone":zone, "timezone":area["timezone"],
         "check_again_at":check_again.isoformat() if check_again else None,
         "delivery_timezone":area.get("delivery_timezone", area["timezone"]),
@@ -257,16 +263,28 @@ def download(day, zone="BE"):
     if not token:
         raise PriceError("ENTSO-E price zones require ENTSOE_SECURITY_TOKEN to be configured.")
     request = Request(source_url(day,zone) + "&" + urlencode({"securityToken": token}), headers={"User-Agent":"ElecMarket/0.4.0 (European wholesale explorer)", "Accept":"application/xml"})
-    with urlopen(request,timeout=12) as response:
-        body = response.read(1_000_001)
-        if len(body)>1_000_000:
-            raise PriceError("The ENTSO-E price provider returned an oversized response.")
+    # One bounded retry for transient transport failures. HTTP errors (including
+    # authentication and rate limiting) retain their dedicated handling below.
+    for attempt in range(2):
         try:
-            return parse_entsoe_price_xml(body, day, zone)
-        except PriceError:
+            with urlopen(request,timeout=12) as response:
+                body = response.read(1_000_001)
+            break
+        except HTTPError:
             raise
-        except (ValueError, ET.ParseError) as exc:
-            raise PriceError("The ENTSO-E price provider returned an unreadable response.") from exc
+        except (URLError, TimeoutError, OSError) as exc:
+            reason = getattr(exc, "reason", exc)
+            if attempt or isinstance(reason, ssl.SSLCertVerificationError):
+                raise
+            time.sleep(0.4)
+    if len(body)>1_000_000:
+        raise PriceError("The ENTSO-E price provider returned an oversized response.")
+    try:
+        return parse_entsoe_price_xml(body, day, zone)
+    except PriceError:
+        raise
+    except (ValueError, ET.ParseError) as exc:
+        raise PriceError("The ENTSO-E price provider returned an unreadable response.") from exc
 
 
 def retry_seconds(header, now):
@@ -322,8 +340,17 @@ def get_prices(day: date, zone="BE") -> dict:
                 )
         else:
             payload = empty("unavailable","The published-price provider is temporarily unavailable. No sample prices were substituted.")
-    except (URLError,TimeoutError,OSError):
-        payload = empty("unavailable","Could not reach the published-price provider. Retry shortly; no sample prices were substituted.")
+    except (URLError,TimeoutError,OSError) as exc:
+        reason = getattr(exc, "reason", exc)
+        if isinstance(reason, ssl.SSLCertVerificationError):
+            message = "The server could not verify ENTSO-E's HTTPS certificate. Check its certificate trust configuration; the API token is not the cause."
+        elif isinstance(reason, socket.gaierror):
+            message = "The server could not resolve ENTSO-E's address. Check its DNS or network connection; this is not a missing-price response."
+        elif isinstance(reason, TimeoutError):
+            message = "ENTSO-E did not respond before the connection timed out after a retry. Retry shortly."
+        else:
+            message = "The connection to ENTSO-E failed after a retry. Check the server's internet or proxy connection and retry shortly."
+        payload = empty("unavailable", message + " No sample prices were substituted.")
     except PriceError as exc:
         payload = empty("unavailable",str(exc))
     fetched = utc_now()
