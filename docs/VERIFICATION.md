@@ -77,3 +77,13 @@ The obsolete sibling AthensBabyyy clone was removed after verifying its exact wo
 - Live checks through `get_prices` for all 42 configured distinct bidding zones: 40 complete curves (96 display quarters), CY and MT returned no matching A44 data for the checked delivery date. CH and IE returned native hourly prices. All Nordic and Italian zones returned complete curves.
 - Browser checks: Portugal local dates span 13 September 23:00 to 14 September 23:00; Finland spans 14 September 01:00 to 15 September 01:00. Ireland correctly labels hourly prices; Norway NO5 and Italy Calabria load after zone selection; Cyprus hides price advice when unavailable. No browser errors observed.
 - Versioned cache keys bypass pre-fix curves without deleting saved plans. The local token and diagnostic response files remain ignored and are not committed.
+
+
+## Guided personal plans - 15 September 2026
+
+- Local extraction validated with a real generated text PDF, French/Dutch/German/Italian text rates, decimal commas and separate import/export rows. Variable monthly rates are not labeled dynamic day-ahead rates.
+- Server validation covers single/three-phase nominal connection capacities and EV energy derived from percentage targets. Existing MILP feasibility checks remain in force.
+- Browser flow: French contract upload -> evidence review -> apply 0.2845 EUR/kWh fixed import and 0.0420 export -> solar/battery/EV -> 60 kWh EV from 60% to 80% -> three-phase 400 V, 16 A -> review -> 96-interval plan using published 15 September prices. This is a full-day scenario; elapsed intervals are not actionable recommendations.
+- Verified power/battery/price chart switching, keyboard quarter-hour inspection, saved-plan reload, edit navigation, CSV/JSON routes and a browser-generated PDF report. Mobile equipment setup fits a 390 px viewport. Browser console was clean on the planner; added the missing report favicon after observing its 404.
+- No live OpenAI request was made: provider key/model were not configured. Synthetic tests cover opt-in consent, structured response parsing, refusal/incomplete handling and store=false. Do not describe arbitrary-language/scanned-document extraction as live-verified.
+- Uploaded originals are not persisted; extracted draft text stays in the current tab. Existing local plan storage and browser home settings remain in use.

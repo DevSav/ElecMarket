@@ -34,6 +34,10 @@ class Battery(Model):
 
 
 class EV(Model):
+    model: str = Field(default="My electric car", max_length=100)
+    capacity_kwh: Optional[float] = Field(default=None, gt=0, le=250)
+    initial_pct: Optional[float] = Field(default=None, ge=0, le=100)
+    target_pct: Optional[float] = Field(default=None, ge=0, le=100)
     enabled: bool = True
     required_kwh: float = Field(default=12, ge=0, le=200, description="Energy added to EV battery")
     charger_kw: float = Field(default=7.4, gt=0, le=43)
@@ -44,6 +48,12 @@ class EV(Model):
 
     @model_validator(mode="after")
     def window(self):
+        if self.enabled and any(v is not None for v in (self.capacity_kwh, self.initial_pct, self.target_pct)):
+            if any(v is None for v in (self.capacity_kwh, self.initial_pct, self.target_pct)):
+                raise ValueError("Supply EV capacity, current charge and target together")
+            if self.target_pct < self.initial_pct:
+                raise ValueError("EV target must be at least its current charge")
+            self.required_kwh = self.capacity_kwh * (self.target_pct-self.initial_pct)/100
         if self.arrival_hour >= self.departure_hour:
             raise ValueError("Use an EV availability window within the selected day; arrival must precede departure")
         if self.minimum_kw > self.charger_kw:
@@ -73,6 +83,16 @@ class Tariff(Model):
         description="User-supplied marginal monthly peak coefficient; not an official tariff")
 
 
+class Connection(Model):
+    wiring: Literal["single230", "three400", "three230"] = "single230"
+    amps: float = Field(default=40, gt=0, le=250)
+
+    def capacity_kw(self):
+        # Nominal aggregate active-power ceiling; this is not a per-phase controller.
+        factor = {"single230": 230, "three400": 3**0.5*400, "three230": 3**0.5*230}[self.wiring]
+        return self.amps*factor/1000
+
+
 class Household(Model):
     country: Literal["BE"] = "BE"
     region: Literal["flanders", "wallonia", "brussels"] = "flanders"
@@ -80,11 +100,19 @@ class Household(Model):
     goal: Literal["cost", "solar", "peak"] = "cost"
     daily_load_kwh: float = Field(default=12, gt=0, le=300)
     solar_kwp: float = Field(default=5, ge=0, le=100)
+    connection: Optional[Connection] = None
     grid_import_kw: float = Field(default=9.2, gt=0, le=100)
     grid_export_kw: float = Field(default=5, ge=0, le=100)
     battery: Battery = Field(default_factory=Battery)
     ev: EV = Field(default_factory=EV)
     tariff: Tariff = Field(default_factory=Tariff)
+
+
+    @model_validator(mode="after")
+    def connection_limit(self):
+        if self.connection and self.grid_import_kw > self.connection.capacity_kw() + 1e-6:
+            raise ValueError("Planning power exceeds the declared connection capacity")
+        return self
 
 
 class Interval(Model):

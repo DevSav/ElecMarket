@@ -5,8 +5,11 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#103e36" />
     <title>ElecMarket — Your home's energy, in balance</title>
-    <link rel="stylesheet" href="/static/style.css?v=0.3.0" />
-    <script src="/static/app.js?v=0.3.0" defer></script>
+    <link rel="stylesheet" href="/static/style.css?v=0.5.0" />
+    <link rel="stylesheet" href="/static/personalize.css?v=0.5.0" />
+    <script src="/static/app.js?v=0.5.0" defer></script>
+    <script src="/static/personalize.js?v=0.5.0" defer></script>
+    <script src="/static/plan-explorer.js?v=0.5.0" defer></script>
     <link rel="icon" href="data:," />
   </head>
   <body>
@@ -201,7 +204,7 @@
               <fieldset>
                 <legend>
                   <label class="toggle"
-                    ><input id="battery-enabled" type="checkbox" checked /> Home
+                    ><input id="battery-enabled" type="checkbox" /> Home
                     battery</label
                   >
                 </legend>
@@ -339,7 +342,7 @@
               <fieldset>
                 <legend>
                   <label class="toggle"
-                    ><input id="solar-enabled" type="checkbox" checked />
+                    ><input id="solar-enabled" type="checkbox" />
                     Rooftop solar</label
                   >
                 </legend>
@@ -370,7 +373,7 @@
               <fieldset>
                 <legend>
                   <label class="toggle"
-                    ><input id="ev-enabled" type="checkbox" checked /> Electric
+                    ><input id="ev-enabled" type="checkbox" /> Electric
                     car</label
                   >
                 </legend>
@@ -677,7 +680,7 @@
               <section class="card chart-card">
                 <div class="section-heading">
                   <div>
-                    <p class="eyebrow">THE NEXT 24 HOURS</p>
+                    <p class="eyebrow">THE SELECTED DAY</p>
                     <h2 id="chart-title">Your energy schedule</h2>
                   </div>
                   <a id="csv-link" class="text-button" href="#">Export CSV ↓</a>
@@ -695,8 +698,7 @@
                   aria-label="Quarter-hour solar, home load, battery charging and EV charging. Exact values are in the schedule table below."
                 ></canvas>
                 <p class="hint">
-                  Power in kW · local Brussels time · battery discharge appears
-                  in the table.
+                  Switch views above · local Brussels time · hover, tap or use arrow keys to explore. Dashed line shows the total grid import limit in the energy view.
                 </p>
               </section>
               <section class="card insights">

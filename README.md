@@ -31,6 +31,12 @@ To get that token later: register at <https://transparency.entsoe.eu/>, verify y
 
 On macOS/Linux use `.venv/bin/python`. Run tests with `python -m pytest -q` in the activated environment.
 
+## Personal household plans
+
+Open `/planner` for the four-step contract, equipment, connection and review flow. Upload a text PDF or TXT, review its extracted rates, select solar/battery/EV equipment and generate a plan from complete published prices. EV percentage targets and connection amps are converted and validated. Interactive energy/battery/price charts, CSV/JSON downloads and printable PDF reports are available.
+
+Scanned and arbitrary-language documents have an optional consented AI reader. It requires separate `OPENAI_API_KEY` and `CONTRACT_AI_MODEL` settings; the ENTSO-E token is only for prices. See [contract upload and configuration](docs/CONTRACT_UPLOAD.md). The local reader works without those credentials. Household load and solar remain illustrative until real interval forecasts are imported.
+
 ## What works
 
 - Light interface matching the planner, interactive price exploration without a contract form, and optional personalised setup.

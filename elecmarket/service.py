@@ -40,6 +40,8 @@ def build_plan(request: PlanRequest) -> dict:
         "reference": {"label": "Price-unaware feasible plan", "metrics": reference["metrics"]},
         "cost_difference_eur": reference["metrics"]["total_cost_eur"]-result["metrics"]["total_cost_eur"],
         "notes": ["Advisory schedule; no device commands are sent.",
+                  "This schedule covers the full selected day. Same-day or historical plans include elapsed periods; use tomorrow for next-day advice. Initial charge states refer to the start of that day.",
+                  "Connection limits are aggregate nominal kW, not per-phase protection or a substitute for charger current limits.",
                   "Cost difference is a modeled comparison for this day, not verified savings.",
                   "Fixed standing charges are excluded. Peak cost is the user-supplied incremental charge, not a full Belgian bill.",
                   "Import and export prices are all-in interval prices; confirm your supplier contract.",

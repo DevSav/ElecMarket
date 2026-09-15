@@ -226,14 +226,15 @@
           </div>
         </section>
         <div id="retail-location" class="retail-location" hidden>
-          <h2>For your household tariff only</h2>
+          <h2>Optional Belgian prefill</h2>
           <p>
-            Belgium has one wholesale price. Your region helps us find the right
-            retail suppliers and network charges.
+            If you want us to try a verified Belgian supplier template, choose a
+            region here. Otherwise, enter the few tariff values from your bill
+            below.
           </p>
           <label
-            >Your Belgian region<select id="retail-region">
-              <option value="">Choose for personalisation</option>
+            >Belgian region for supplier templates<select id="retail-region">
+              <option value="">Use my own contract values</option>
               <option value="flanders">Flanders</option>
               <option value="wallonia">Wallonia</option>
               <option value="brussels">Brussels</option>
@@ -246,7 +247,7 @@
             ><span>02 &nbsp; Your electricity plan</span
             ><span>03 &nbsp; Your home</span>
             <p>
-              One Belgian market price.<br />Your supplier’s formula.<br />Your
+              One Belgian market price.<br />Your tariff values.<br />Your
               own energy choices.
             </p>
           </aside>
@@ -317,16 +318,45 @@
               <fieldset>
                 <legend>Which electricity plan are you on?</legend>
                 <p class="hint">
-                  Use the plan you already have. Your tariff card contains the
-                  exact prices and contract start month.
+                  Start with the values from your latest bill or tariff card.
+                  Supplier templates are optional; the planner only needs the
+                  rates below.
                 </p>
+                <div class="contract-upload">
+                  <label
+                    >Contract statement or tariff card<input
+                      id="contract-file"
+                      type="file"
+                      accept=".pdf,.txt,text/plain,application/pdf"
+                  /></label>
+                  <button type="button" id="extract-contract" class="secondary">
+                    Extract values
+                  </button>
+                  <p id="contract-file-note" class="hint">
+                    Selectable-text PDFs can be reviewed here. Scanned PDFs and
+                    images need OCR, which is not connected yet.
+                  </p>
+                  <div id="contract-review" class="contract-review" hidden>
+                    <strong>Review extracted values</strong>
+                    <div id="contract-review-fields"></div>
+                    <p id="contract-review-note" class="hint"></p>
+                    <button type="button" id="apply-contract" class="secondary">
+                      Use these values
+                    </button>
+                  </div>
+                </div>
                 <div class="two">
                   <label
-                    >Your supplier<select id="supplier" required>
-                      <option value="">Choose your supplier</option>
-                    </select></label
+                    >Supplier name<input
+                      id="supplier"
+                      maxlength="120"
+                      required
+                      value="Custom supplier"
+                      placeholder="e.g. Luminus, Eneco, Engie" /></label
                   ><label
-                    >Your plan<select id="contract-plan" required></select
+                    >Plan type<select id="contract-plan" required>
+                      <option value="custom">Manual rates from my bill</option>
+                    </select
                   ></label>
                 </div>
                 <div class="two">
@@ -365,8 +395,25 @@
                 <a id="plan-source" target="_blank" rel="noopener" hidden
                   >Supplier’s plan information ↗</a
                 >
-                <details>
-                  <summary>Supplier coverage & official comparisons</summary>
+                <details id="supplier-prefill">
+                  <summary>Use a Belgian supplier template</summary>
+                  <p class="hint">
+                    This is only a shortcut for Belgian contracts we have
+                    checked. It is not required for personal planning.
+                  </p>
+                  <label
+                    >Belgian region<select id="prefill-region">
+                      <option value="">Choose region</option>
+                      <option value="flanders">Flanders</option>
+                      <option value="wallonia">Wallonia</option>
+                      <option value="brussels">Brussels</option>
+                    </select></label
+                  >
+                  <label
+                    >Supplier template<select id="supplier-template">
+                      <option value="">Choose after region</option>
+                    </select></label
+                  >
                   <p id="directory-scope"></p>
                   <p>
                     Directory checked 6 September 2026. We have billing-interval

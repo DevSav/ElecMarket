@@ -13,6 +13,9 @@ jobs:
       - run: python -m pip install -e '.[test]' -c constraints.txt
       - run: python -m pytest -q
       - run: |
+          node --check elecmarket/static/personalize.js
+          node --check elecmarket/static/plan-explorer.js
+          node --check elecmarket/static/report.js
           node --check elecmarket/static/app.js
           node --check elecmarket/static/welcome.js
           node --check elecmarket/static/europe-map.js

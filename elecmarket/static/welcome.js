@@ -13,7 +13,48 @@
   let activeCard = null,
     prefillValidity = "",
     quickVersion = 0,
-    quickRetryTimer;
+    quickRetryTimer,
+    extractedContract = null;
+  const extractedFieldLabels = {
+    supplier: "Supplier",
+    plan_name: "Plan name",
+    contract_month: "Contract month",
+    buy_kind: "Buying price type",
+    buy_interval: "Buying interval",
+    buy_rate: "Import rate / adder",
+    buy_multiplier: "Import multiplier",
+    sell_kind: "Export price type",
+    sell_rate: "Export rate",
+  };
+  const extractedTargets = {
+    supplier: "supplier",
+    plan_name: "contract-name",
+    contract_month: "contract-month",
+    buy_kind: "buy-kind",
+    buy_interval: "buy-interval",
+    buy_rate: "buy-rate",
+    buy_multiplier: "buy-multiplier",
+    sell_kind: "sell-kind",
+    sell_rate: "sell-rate",
+  };
+  function startManualSetup() {
+    selectedRegion = selectedRegion || "flanders";
+    $("supplier").value ||= "Custom supplier";
+    $("contract-plan").replaceChildren(
+      new Option("Manual rates from my bill", "custom"),
+    );
+    $("contract-plan").value = "custom";
+    $("contract-note").textContent =
+      "Enter the rates from your own tariff card. Supplier templates are optional shortcuts, not required.";
+    $("retail-location").hidden = true;
+    $("personal-setup").hidden = false;
+    restoreSavedSetup();
+    $("personal-setup").scrollIntoView({
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
+    });
+  }
   function clearPrefill() {
     if (activeCard) {
       $("buy-rate").value = "";
@@ -115,12 +156,7 @@
       }
     });
   $("personalize").addEventListener("click", () => {
-    $("retail-location").hidden = false;
-    $("retail-location").scrollIntoView({
-      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? "auto"
-        : "smooth",
-    });
+    location.href = `/planner?date=${encodeURIComponent($("quick-day").value)}`;
   });
   function deliveryDays() {
     const today = new Intl.DateTimeFormat("en-CA", {
@@ -223,16 +259,14 @@
   function chooseRegion(id) {
     selectedRegion = id;
     const data = directory.regions[id];
-    $("supplier").replaceChildren(
-      new Option("Choose your supplier", ""),
+    $("supplier-template").replaceChildren(
+      new Option("Choose a verified shortcut", ""),
       ...data.suppliers.map((n) => new Option(n, n)),
-      new Option("Another supplier / my own contract", "Custom supplier"),
     );
     $("directory-source").href = data.source;
     $("comparison-source").href = data.comparison;
     $("directory-scope").textContent = data.scope;
-    updatePlans();
-    restoreSavedSetup();
+    updateTemplatePlans();
   }
   $("back-map").addEventListener("click", () => {
     $("setup").hidden = true;
@@ -265,15 +299,9 @@
       ])
         if (typeof saved[key] === "boolean") $(target).checked = saved[key];
       if (saved.goal) $("priority").value = saved.goal;
-      if (saved.region !== selectedRegion) return;
-      if (
-        ![...$("supplier").options].some(
-          (o) => o.value === saved["contract-supplier"],
-        )
-      )
-        return;
-      $("supplier").value = saved["contract-supplier"];
-      updatePlans();
+      if (saved.region && saved.region !== selectedRegion) return;
+      $("supplier").value = saved["contract-supplier"] || "Custom supplier";
+      setManualPlan();
       $("contract-plan").value = [...$("contract-plan").options].some(
         (o) => o.value === saved["contract-plan-name"],
       )
@@ -327,10 +355,24 @@
     });
     span.replaceWith(button);
   });
-  function updatePlans() {
+  function setManualPlan() {
+    $("contract-plan").replaceChildren(
+      new Option("Manual rates from my bill", "custom"),
+    );
+    $("contract-plan").value = "custom";
+    $("contract-name").value = "";
+    $("contract-month").min = "2000-01";
+    $("contract-month").max = "2099-12";
+    $("plan-source").hidden = true;
+    $("contract-note").textContent =
+      "Enter the rates from your own tariff card. Supplier templates are optional shortcuts, not required.";
+    $("rates-confirmed").checked = false;
+    clearPrefill();
+  }
+  function updateTemplatePlans() {
     const templates = directory.templates.filter(
       (t) =>
-        t.supplier === $("supplier").value &&
+        t.supplier === $("supplier-template").value &&
         (!t.regions || t.regions.includes(selectedRegion)),
     );
     $("contract-plan").replaceChildren(
@@ -347,11 +389,102 @@
     $("rates-confirmed").checked = false;
     clearPrefill();
   }
-  $("supplier").addEventListener("change", updatePlans);
+  $("supplier").addEventListener("input", () => {
+    if ($("contract-plan").value !== "custom") setManualPlan();
+  });
+  $("prefill-region").addEventListener("change", (e) => {
+    if (e.target.value && directory) chooseRegion(e.target.value);
+  });
+  $("supplier-template").addEventListener("change", () => {
+    if ($("supplier-template").value)
+      $("supplier").value = $("supplier-template").value;
+    updateTemplatePlans();
+  });
+  $("contract-file").addEventListener("change", () => {
+    const file = $("contract-file").files?.[0];
+    extractedContract = null;
+    $("contract-review").hidden = true;
+    $("contract-review-fields").replaceChildren();
+    $("contract-file-note").textContent = file
+      ? `${file.name} selected. Use Extract values to create a draft for review.`
+      : "Selectable-text PDFs can be reviewed here. Scanned PDFs and images need OCR, which is not connected yet.";
+  });
+  $("extract-contract").addEventListener("click", async () => {
+    const file = $("contract-file").files?.[0];
+    if (!file) {
+      $("contract-file-note").textContent = "Choose a contract PDF first.";
+      return;
+    }
+    $("extract-contract").disabled = true;
+    $("contract-file-note").textContent = "Extracting readable text...";
+    $("contract-review").hidden = true;
+    try {
+      const body = new FormData();
+      body.append("file", file);
+      const response = await fetch("/api/contracts/extract", {
+        method: "POST",
+        body,
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw Error(data.detail || "This contract could not be extracted.");
+      extractedContract = data;
+      renderContractReview(data);
+    } catch (error) {
+      $("contract-file-note").textContent = error.message;
+    } finally {
+      $("extract-contract").disabled = false;
+    }
+  });
+  $("apply-contract").addEventListener("click", () => {
+    document
+      .querySelectorAll("[data-contract-field]")
+      .forEach((input) => {
+        const target = extractedTargets[input.dataset.contractField];
+        if (target && input.value) $(target).value = input.value;
+      });
+    if ($("buy-kind").value !== "dynamic") {
+      $("buy-multiplier").value = "1";
+    }
+    kindChanged();
+    $("contract-note").textContent =
+      "Extracted values were copied into the form. Review them against the document before continuing.";
+    $("rates-confirmed").checked = false;
+    $("contract-review-note").textContent =
+      "Values applied. The final checkbox is still required because extraction can be wrong.";
+  });
+  function renderContractReview(data) {
+    const fields = data.fields || {};
+    const rows = Object.entries(extractedFieldLabels).flatMap(([key, label]) => {
+      const field = fields[key];
+      if (!field) return [];
+      const row = document.createElement("label");
+      row.className = "contract-review-row";
+      const labelEl = document.createElement("span");
+      labelEl.textContent = label;
+      const input = document.createElement("input");
+      input.dataset.contractField = key;
+      input.value = field.value || "";
+      row.append(labelEl, input);
+      const evidence = document.createElement("p");
+      evidence.className = "contract-evidence";
+      evidence.textContent = field.evidence
+        ? `${field.confidence} confidence · ${field.evidence}`
+        : `${field.confidence} confidence`;
+      return [row, evidence];
+    });
+    $("contract-review-fields").replaceChildren(...rows);
+    $("contract-review-note").textContent =
+      rows.length > 0
+        ? `${data.summary} Edit anything that looks wrong, then apply it to the form.`
+        : `${data.summary} Enter the rates manually below.`;
+    $("contract-file-note").textContent =
+      `${data.filename}: extracted ${data.text_chars} characters.`;
+    $("contract-review").hidden = false;
+  }
   $("contract-plan").addEventListener("change", () => {
-    const t = directory.templates.find(
+    const t = directory?.templates?.find(
       (t) =>
-        t.supplier === $("supplier").value &&
+        t.supplier === $("supplier-template").value &&
         t.name === $("contract-plan").value,
     );
     $("contract-name").value = t?.name || "";
