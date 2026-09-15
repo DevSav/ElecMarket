@@ -106,12 +106,12 @@
       }),
     );
     chart.append(svgNode("path", { d: path, class: "price-line" }));
-    for (let i = 0; i < values.length; i += 16)
+    for (let i = 0; i < values.length; i += (market.window_kind === "rolling" ? 24 : 16))
       chart.append(
         svgNode(
           "text",
           { x: x(i), y: 263, class: "axis-label" },
-          time(market.intervals[i].start).split(" ")[0],
+          market.window_kind === "rolling" ? dateTime(market.intervals[i].start).replace(/ GMT.*$/, "") : time(market.intervals[i].start).split(" ")[0],
         ),
       );
     const cursor = svgNode("line", {
@@ -171,9 +171,9 @@
     $("quick-bars").replaceChildren(chart);
     $("price-stats").replaceChildren(
       ...[
-        ["Day low", Math.min(...values)],
-        ["Day average", values.reduce((a, b) => a + b, 0) / values.length],
-        ["Day high", Math.max(...values)],
+        [market.window_kind === "rolling" ? "Horizon low" : "Day low", Math.min(...values)],
+        [market.window_kind === "rolling" ? "Horizon average" : "Day average", values.reduce((a, b) => a + b, 0) / values.length],
+        [market.window_kind === "rolling" ? "Horizon high" : "Day high", Math.max(...values)],
       ].map(([label, value]) => {
         const item = document.createElement("div"),
           name = document.createElement("span"),

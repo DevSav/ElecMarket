@@ -155,31 +155,25 @@
           "You edited the prefilled formula. These values will be saved as your own contract inputs.";
       }
     });
-  $("personalize").addEventListener("click", () => {
-    location.href = `/planner?date=${encodeURIComponent($("quick-day").value)}`;
-  });
+  let priceHorizon = null;
+  function plannerLink() {
+    const day = $("quick-day").value === "now" ? priceHorizon?.planning_date : $("quick-day").value;
+    return `/planner?date=${encodeURIComponent(day || "")}&country=${encodeURIComponent(selectedCountry.code)}&zone=${encodeURIComponent(selectedZone.code)}`;
+  }
+  $("personalize").addEventListener("click", () => { location.href = plannerLink(); });
   function deliveryDays() {
-    const today = new Intl.DateTimeFormat("en-CA", {
-      timeZone: selectedZone.delivery_timezone || selectedZone.timezone,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).format(new Date());
-    const tomorrow = new Date(Date.parse(today + "T12:00:00Z") + 86400000)
-      .toISOString()
-      .slice(0, 10);
-    $("quick-day").replaceChildren(
-      new Option("Today / remaining day", today),
-      new Option("Tomorrow", tomorrow),
-    );
-    $("quick-day").selectedIndex = 0;
+    priceHorizon = null;
+    $("quick-day").replaceChildren(new Option("From now - all published prices", "now"));
   }
   $("quick-day").addEventListener("change", loadQuickPrices);
   $("quick-refresh").addEventListener("click", loadQuickPrices);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && selectedZone && !$("setup").hidden) loadQuickPrices();
+  });
   async function loadQuickPrices() {
     clearTimeout(quickRetryTimer);
     const version = ++quickVersion;
-    $("quick-status").textContent = "Checking published prices...";
+    $("quick-status").textContent = "Checking the latest published horizon...";
     $("quick-window").textContent = "";
     $("market-period").textContent = "";
     $("market-resolution").textContent = "Checking published interval length.";
@@ -190,39 +184,35 @@
     $("personal-setup").hidden = true;
     $("retail-location").hidden = true;
     try {
-      const response = await fetch(
-        `/api/prices?date=${encodeURIComponent($("quick-day").value)}&zone=${encodeURIComponent(selectedZone.code)}`,
-      );
-      if (!response.ok)
-        throw Error("Could not load the price feed. Please retry.");
-      const data = await response.json();
+      const response = await fetch(`/api/prices/horizon?zone=${encodeURIComponent(selectedZone.code)}`);
+      if (!response.ok) throw Error(response.status === 404 ? "The backend needs restarting to load the new price view." : "Could not load the price feed. Please retry.");
+      const horizon = await response.json();
       if (version !== quickVersion) return;
+      priceHorizon = horizon;
+      const previous = $("quick-day").value;
+      $("quick-day").replaceChildren(new Option("From now - all published prices", "now"),
+        ...horizon.days.filter(d => d.status === "available").map((d,i) => new Option(`Full market day: ${d.date}`, d.date)));
+      if ([...$("quick-day").options].some(o => o.value === previous)) $("quick-day").value = previous;
+      const data = horizon.days.find(d => d.date === $("quick-day").value) || horizon;
       $("quick-status").textContent = data.message;
       if (data.delivery_start && data.delivery_end) {
-        const local = (stamp) => new Date(stamp).toLocaleString("en-GB", {
-          timeZone: data.timezone, day: "numeric", month: "short",
-          hour: "2-digit", minute: "2-digit", timeZoneName: "shortOffset",
+        const local = stamp => new Date(stamp).toLocaleString("en-GB", {
+          timeZone: data.timezone, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZoneName: "shortOffset",
         });
-        $("market-period").textContent = `Market date ${data.date} (${data.delivery_timezone}). Local delivery: ${local(data.delivery_start)} to ${local(data.delivery_end)}. Availability below uses local clock times within this period.`;
+        $("market-period").textContent = data.window_kind === "rolling"
+          ? `Now to ${local(data.delivery_end)}. The first point is the interval currently in progress; charging advice starts at a future interval. Available-hour settings apply each local day.`
+          : `Full market day ${data.date}: ${local(data.delivery_start)} to ${local(data.delivery_end)}. Past prices are included for reference; charging advice excludes elapsed starts.`;
       }
-      if (data.available_intervals > 0 && data.native_resolutions_minutes) {
-        $("market-resolution").textContent = `Published intervals: ${data.native_resolutions_minutes.join(" / ")} minutes. Display grid: 15 minutes.`;
-      } else {
-        $("market-resolution").textContent = "No published interval length could be confirmed.";
+      $("market-resolution").textContent = data.available_intervals > 0 && data.native_resolutions_minutes
+        ? `Published intervals: ${data.native_resolutions_minutes.join(" / ")} minutes. Display grid: 15 minutes.`
+        : "No published interval length could be confirmed.";
+      if (data.status === "available") {
+        $("personalize").disabled = selectedCountry.code !== "BE";
+        window.freeView.show(data);
       }
-      if (data.status !== "available") {
-        if (data.status === "rate_limited")
-          quickRetryTimer = setTimeout(
-            () => {
-              if (version === quickVersion && !$("setup").hidden)
-                loadQuickPrices();
-            },
-            Math.max(1000, (data.retry_after_seconds || 31) * 1000),
-          );
-        return;
-      }
-      $("personalize").disabled = selectedCountry.code !== "BE" || !directory;
-      window.freeView.show(data);
+      quickRetryTimer = setTimeout(() => {
+        if (version === quickVersion && !$("setup").hidden && !document.hidden) loadQuickPrices();
+      }, Math.max(60000, data.status === "rate_limited" ? data.retry_after_seconds * 1000 : 60000));
     } catch (e) {
       if (version === quickVersion) $("quick-status").textContent = e.message;
     } finally {
@@ -232,6 +222,7 @@
   function chooseZone(country, zone) {
     selectedCountry = country;
     selectedZone = zone;
+    history.replaceState(null, "", `/?country=${encodeURIComponent(country.code)}&zone=${encodeURIComponent(zone.code)}`);
     $("selected-place").textContent =
       `EUROPE / ${country.name.toUpperCase()} / ${zone.code}`;
     $("personalize").hidden = country.code !== "BE";
@@ -281,6 +272,7 @@
     clearTimeout(quickRetryTimer);
     selectedCountry = null;
     selectedZone = null;
+    history.replaceState(null, "", "/");
     window.freeView.clear();
     $("setup").hidden = true;
     $("personal-setup").hidden = true;
@@ -574,7 +566,7 @@
         "elecmarket-home-v1",
         JSON.stringify({ ...existing, ...saved }),
       );
-      location.href = `/planner?date=${encodeURIComponent($("quick-day").value)}`;
+      location.href = plannerLink();
     } catch {
       $("contract-note").textContent =
         "Your browser blocked saving the setup. Allow local storage to continue, or open My planner and enter the details there.";
@@ -598,7 +590,9 @@
     if (results[1].status === "fulfilled") markets = results[1].value;
     if (results[2].status === "fulfilled") directory = results[2].value;
     if (markets) {
+      const locationParams = new URLSearchParams(location.search);
       map.setData(world, markets);
+      if (locationParams.has("country")) map.restoreSelection(locationParams.get("country"), locationParams.get("zone"));
       const count = markets.countries.filter((c) => c.zones.some((z) => z.connected)).length;
       $("coverage-count").textContent = `${count} countries configured. Published availability is checked when selected.`;
     }

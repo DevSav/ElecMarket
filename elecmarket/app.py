@@ -16,6 +16,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .models import PlanRequest
 from .reports import report_html
+from .price_horizon import published_horizon
 from .optimizer import PlanningError
 from .service import build_plan
 from .storage import connection
@@ -67,7 +68,15 @@ async def headers(request: Request, call_next):
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "version": "0.4.0", "mode": "local-advisory"}
+    return {"status": "ok", "version": "0.4.0", "mode": "local-advisory",
+            "capabilities": ["ev-details-v1", "price-horizon-v1"]}
+
+
+@app.get("/api/prices/horizon")
+def price_horizon(zone: str = Query(default="BE", max_length=30)):
+    if zone not in ZONES:
+        raise HTTPException(422, "Choose a supported price area.")
+    return published_horizon(zone)
 
 
 @app.get("/api/prices")

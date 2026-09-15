@@ -87,3 +87,11 @@ The obsolete sibling AthensBabyyy clone was removed after verifying its exact wo
 - Verified power/battery/price chart switching, keyboard quarter-hour inspection, saved-plan reload, edit navigation, CSV/JSON routes and a browser-generated PDF report. Mobile equipment setup fits a 390 px viewport. Browser console was clean on the planner; added the missing report favicon after observing its 404.
 - No live OpenAI request was made: provider key/model were not configured. Synthetic tests cover opt-in consent, structured response parsing, refusal/incomplete handling and store=false. Do not describe arbitrary-language/scanned-document extraction as live-verified.
 - Uploaded originals are not persisted; extracted draft text stays in the current tab. Existing local plan storage and browser home settings remain in use.
+
+
+## Continuous prices and backend compatibility - 15 September 2026
+
+- Traced the EV extra-input error to an old server on port 8765: its live OpenAPI schema lacked `EV.model`, unlike the updated server. Updated the actual `.venv` dependencies (including missing python-multipart), restarted port 8765 with reload, and verified a full EV plan through the browser.
+- Added backend capabilities and a browser preflight that disables incompatible plan submission with restart guidance. A mocked old health response was checked in the browser.
+- Default country view now covers the active interval through the latest complete published market day. Verified current-to-tomorrow data, full-day browsing, planner navigation and a return to the same selected country/default view. Simulated unpublished tomorrow in the browser: today stayed visible and tomorrow was omitted from the daily selector.
+- 234 Python tests passed in the app's actual virtual environment; 7 Node tests passed. New cases cover incomplete-day gating, timezone-preserving horizons, cropped-hour settlement and cross-midnight charging advice. Documents and plans continue to state the detailed optimizer's separate full-day scope.

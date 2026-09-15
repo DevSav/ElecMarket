@@ -12,7 +12,7 @@ Python 3.11 recommended. From this repository:
 cd C:\Users\20221005\source\repos\ElecMarket\product
 python -m venv .venv
 .venv\Scripts\python -m pip install -e ".[test]" -c constraints.txt
-.venv\Scripts\python -m uvicorn elecmarket.app:app --host 127.0.0.1 --port 8765
+.venv\Scripts\python -m uvicorn elecmarket.app:app --host 127.0.0.1 --port 8765 --reload --reload-dir elecmarket
 ```
 
 Open **http://127.0.0.1:8765**. Configure your home and select **Create my energy plan**. No account, cloud credentials or Node build is needed for the local app. API documentation is at `/docs`.
@@ -30,6 +30,10 @@ Price dates follow the CET/CEST market delivery day; charts show local times and
 To get that token later: register at <https://transparency.entsoe.eu/>, verify your email, then email `transparency@entsoe.eu` with subject `RESTful API access` and your registered email address in the body. After approval, generate the token under **My Account**.
 
 On macOS/Linux use `.venv/bin/python`. Run tests with `python -m pytest -q` in the activated environment.
+
+For local development, `--reload` keeps Python models in sync with the page files. After pulling dependency changes, rerun the install command using **the same `.venv` Python that starts the server**. Environment-variable changes still require restarting the server. The UI detects older incompatible backends before submitting a plan.
+
+The country price view defaults to the current interval through the end of the latest complete published market day (today, plus tomorrow when available). Expand **Browse full days** for individual published days. The planner has a persistent **Map & prices** link that restores your country selection.
 
 ## Personal household plans
 

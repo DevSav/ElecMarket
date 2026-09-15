@@ -3,6 +3,7 @@ const $ = (id) => document.getElementById(id);
 let imported = null,
   currentPlan = null;
 let setupRevision = 0;
+let apiCompatible = false;
 let marketDay = null,
   priceCheckVersion = 0,
   priceTimer = null,
@@ -224,6 +225,7 @@ form.addEventListener("submit", async (event) => {
   $("status").textContent =
     "Balancing your energy needs and checking a feasible reference plan…";
   try {
+    if (!apiCompatible) throw Error("The backend needs restarting to load this planner version. Your saved home settings are kept; restart the server and reload this page.");
     const body = { household: household(), price_mode: $("price-mode").value };
     if (
       needsPublished() &&
@@ -482,12 +484,25 @@ function updatePlanButtons() {
       marketDay.date !== $("date").value ||
       marketDay.status !== "available");
   for (const button of form.querySelectorAll("button[type=submit]")) {
-    button.disabled = planning || blocked;
+    button.disabled = planning || blocked || !apiCompatible;
     button.title = blocked
       ? "A complete published price schedule is required. Check the price panel for when to return."
       : "";
   }
 }
+
+fetch("/api/health").then(r => {
+  if (!r.ok) throw Error();
+  return r.json();
+}).then(data => {
+  apiCompatible = data.capabilities?.includes("ev-details-v1") === true;
+  if (!apiCompatible) showError("This page is newer than the running backend. Restart the ElecMarket server, then reload. This resolves the EV 'extra inputs' error; your saved settings are kept.");
+  updatePlanButtons();
+}).catch(() => {
+  apiCompatible = false;
+  showError("Could not check the planner backend. Check that the server is running, then reload.");
+  updatePlanButtons();
+});
 
 function adjustedPrices(wholesale, start) {
   const hour = start ? Math.floor(Date.parse(start) / 3600000) : null;

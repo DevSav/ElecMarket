@@ -67,3 +67,12 @@ On 2026-09-06, the adapter retrieved 96 published intervals for delivery 2026-09
 The physical optimizer retains 15-minute slots. Import and export can independently use a 15-minute wholesale basis or the mean of four quarters within each UTC hour, controlled by `tariff.import_interval_minutes` and `tariff.export_interval_minutes`. Aggregate first, then apply the corresponding multiplier and adder. Fixed rates are unaffected. Both the browser preview and stored solver inputs follow this rule. Sample price curves also respect the selected settlement intervals; imported all-in interval prices are already resolved and are not aggregated again.
 
 Supplier, plan name and contract month are stored as user-provided metadata. See [supplier coverage](CONTRACTS_AND_COVERAGE.md) for which interval templates are verified and which rates still require the customer's contract.
+
+
+## Continuous price horizon
+
+`GET /api/prices/horizon?zone=BE` combines complete current and next CET/CEST market days, cropping the display to the quarter-hour interval currently in progress. Response `days` retains full daily curves for optional day browsing. Unpublished/partial tomorrow does not hide a complete today; an unavailable current day is not bridged with guessed prices. No incomplete day is used for charging advice.
+
+The rolling response has `window_kind=rolling`, `as_of`, `delivery_start/end`, a horizon-specific snapshot hash and originating day snapshot IDs. Native counts are null because a cropped horizon is not a full native settlement day. Native resolutions are retained. Each interval also carries the hourly wholesale average computed from its complete original UTC hour, so cropping at e.g. 12:30 never shifts hourly billing groups. Charging advice starts at the next available future interval, not at an elapsed start. Dates and UTC offsets distinguish midnight and daylight-saving transitions. The default browser view refreshes while visible and on returning to the tab.
+
+This endpoint is for price discovery and contiguous charging windows. The detailed household optimizer still uses a complete selected market day, explicitly shown in its review; it is not a rolling multi-day device controller.

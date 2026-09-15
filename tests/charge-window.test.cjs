@@ -50,3 +50,16 @@ test("spring and autumn DST use elapsed duration and local availability", () => 
     assert.equal(find(m, 360, 0, 5, 15, 0) !== null, count === 100);
   }
 });
+
+test("rolling windows span midnight and never rebase hourly settlement", () => {
+  const m = day("2026-09-15T23:30:00+02:00", 8);
+  m.window_kind = "rolling";
+  m.expected_intervals = 8;
+  m.intervals.forEach((p,i) => { p.price_eur_mwh = i < 2 ? -100 : 20; p.hourly_price_eur_mwh = i < 2 ? 50 : 20; });
+  assert.equal(find(m, 60, 0, 24, 15, 0).index, 0);
+  assert.equal(find(m, 60, 0, 24, 60, 0).index, 2);
+  const now = Date.parse(m.intervals[0].start) + 60000;
+  assert.equal(find(m, 15, 0, 24, 15, now).index, 1);
+  m.expected_intervals = 9;
+  assert.equal(find(m, 60, 0, 24, 15, 0), null);
+});

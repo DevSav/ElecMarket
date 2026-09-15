@@ -24,7 +24,9 @@ function findChargeWindow(
     return null;
   const points = market.intervals;
   if (
-    ![92, 96, 100].includes(points.length) ||
+    (market.window_kind === "rolling"
+      ? !Number.isInteger(market.expected_intervals) || points.length !== market.expected_intervals || points.length < 1 || points.length > 200
+      : ![92, 96, 100].includes(points.length)) ||
     points.some(
       (p, i) =>
         !Number.isFinite(p.price_eur_mwh) ||
@@ -38,12 +40,20 @@ function findChargeWindow(
     hour: "2-digit",
     hourCycle: "h23",
   });
-  const rates = points.map((p, i) =>
+  const hours = new Map();
+  for (const p of points) {
+    const key = Math.floor(Date.parse(p.start) / 3600000);
+    if (!hours.has(key)) hours.set(key, []);
+    hours.get(key).push(p.price_eur_mwh);
+  }
+  const rates = points.map((p) =>
     billing === 15
       ? p.price_eur_mwh
-      : points
-          .slice(i - (i % 4), i - (i % 4) + 4)
-          .reduce((s, r) => s + r.price_eur_mwh, 0) / 4,
+      : Number.isFinite(p.hourly_price_eur_mwh)
+        ? p.hourly_price_eur_mwh
+        : hours.get(Math.floor(Date.parse(p.start) / 3600000)).length === 4
+          ? hours.get(Math.floor(Date.parse(p.start) / 3600000)).reduce((s, r) => s + r, 0) / 4
+          : null,
   );
   const length = minutes / 15;
   let best = null;
@@ -51,6 +61,7 @@ function findChargeWindow(
     const start = Date.parse(points[i].start);
     if (start < now) continue;
     const slots = points.slice(i, i + length);
+    if (rates.slice(i, i + length).some(rate => rate === null)) continue;
     if (
       slots.some((p) => {
         const h = Number(hour.format(new Date(p.start)));

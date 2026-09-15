@@ -459,6 +459,15 @@ window.createEuropeMap = function (selectZone) {
   return {
     go,
     resize,
+    restoreSelection(code, zoneCode) {
+      const country = catalogue.find(c => c.code === code);
+      if (!country) return;
+      select({name: country.name});
+      if (country.zones.length > 1) {
+        const zone = country.zones.find(z => z.code === zoneCode && z.connected);
+        if (zone) select({zone});
+      }
+    },
     setData(world, marketData) {
       catalogue = marketData.countries;
       countries = world.length

@@ -1,5 +1,8 @@
 "use strict";
 (() => {
+  const route = new URLSearchParams(location.search);
+  const returnCountry = route.get("country") || "BE", returnZone = route.get("zone") || "BE";
+  for (const link of document.querySelectorAll(".map-return")) link.href = `/?country=${encodeURIComponent(returnCountry)}&zone=${encodeURIComponent(returnZone)}`;
   const node = (tag, text, attrs = {}) => {
     const el = document.createElement(tag);
     if (text) el.textContent = text;

@@ -1024,3 +1024,5 @@ a {
     min-height: 0;
   }
 }
+
+.day-browser{max-width:330px;font-size:13px}.day-browser summary{cursor:pointer;color:#103e36;border:1px solid #d6e4d9;border-radius:24px;padding:9px 16px}.day-browser label{display:block;margin-top:12px}.day-browser select{max-width:100%}@view-transition{navigation:auto}@media(prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none}}
